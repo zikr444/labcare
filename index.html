@@ -521,6 +521,21 @@
         </div>
       </div>
 
+      <div id="teknisi-auth" class="bg-white border border-line rounded p-5 space-y-3">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Login Teknisi</p>
+        <div id="auth-logged-out" class="flex flex-col sm:flex-row gap-2">
+          <input id="auth-email" type="email" placeholder="Email teknisi" class="flex-1 min-h-[44px] px-3 py-2 text-sm bg-paper border border-line rounded text-ink">
+          <input id="auth-password" type="password" placeholder="Sandi" class="flex-1 min-h-[44px] px-3 py-2 text-sm bg-paper border border-line rounded text-ink">
+          <button type="button" id="btn-auth-login" class="min-h-[44px] px-4 py-2 bg-ink text-white text-xs font-semibold rounded">Masuk</button>
+          <button type="button" id="btn-auth-signup" class="min-h-[44px] px-4 py-2 bg-white text-ink border border-line text-xs font-semibold rounded">Daftar Akun Teknisi</button>
+        </div>
+        <div id="auth-logged-in" class="hidden items-center justify-between gap-3">
+          <p class="text-sm text-ink">Masuk sebagai <span id="auth-user-email" class="font-semibold"></span></p>
+          <button type="button" id="btn-auth-logout" class="min-h-[44px] px-4 py-2 bg-white text-ink border border-line text-xs font-semibold rounded">Keluar</button>
+        </div>
+        <p class="text-xs text-muted">Tanpa login, daftar tiket hanya bisa dilihat. Mengubah status tiket wajib login teknisi.</p>
+      </div>
+
       <div id="teknisi-list" class="space-y-4">
         <!-- Dirender via JS -->
       </div>
@@ -594,8 +609,8 @@
   <!-- FOOTER -->
   <footer class="bg-white border-t border-line py-4 mt-8 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
-      <span>LabCare · Prototipe Pemantauan Laboratorium Desain Grafis (Polimedia PSDKU Medan)</span>
-      <span class="font-mono">Data tersimpan lokal di browser (localStorage)</span>
+      <span>LabCare · Sistem Pemantauan Laboratorium Desain Grafis (Polimedia PSDKU Medan)</span>
+      <span class="font-mono">Data laporan tersimpan di database bersama (Supabase)</span>
     </div>
   </footer>
 
@@ -635,6 +650,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script id="labcare-main-script">
     /* =========================================================================
        LABCARE — STATE MANAGEMENT & DATA DEMO
@@ -920,6 +936,74 @@
       } catch (e) {
         // Abaikan jika kuota penuh
       }
+    }
+
+
+    /* =========================================================================
+       DATABASE BERSAMA (SUPABASE) + LOGIN TEKNISI
+    ========================================================================= */
+    const SUPABASE_URL = 'https://rgnyocajnzeywbfobjee.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnbnlvY2FqbnpleXdiZm9iamVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MjI2NTcsImV4cCI6MjExMzQ5ODY1N30.rHj4cBqvuZqCeQvRtCr9GNxhWoqtpneYKwfrYqtAedQ';
+    const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    let authUser = null;
+
+    function ticketFromRow(r) {
+      const cat = CATEGORIES.find(c => c.id === r.category) || CATEGORIES[0];
+      return {
+        id: r.id, pcId: r.pc_id, category: r.category, categoryLabel: r.category_label,
+        priority: cat.priority, description: r.description, reporter: r.reporter,
+        status: r.status,
+        createdAt: (r.created_at || '').slice(0, 16).replace('T', ' '),
+        updatedAt: (r.resolved_at || r.created_at || '').slice(0, 16).replace('T', ' '),
+        serviceNote: r.resolution_note || ''
+      };
+    }
+
+    function derivePcStatus() {
+      state.pcs.forEach(pc => {
+        const active = state.tickets.filter(t => t.pcId === pc.id && t.status !== 'selesai');
+        if (active.length === 0) { pc.status = 'normal'; pc.issueType = null; }
+        else {
+          const worst = active.slice().sort((a, b) => a.priority - b.priority)[0];
+          const cat = CATEGORIES.find(c => c.id === worst.category) || CATEGORIES[0];
+          pc.status = cat.pcStatus; pc.issueType = worst.category; pc.notes = worst.description;
+        }
+      });
+    }
+
+    async function syncFromDb() {
+      if (!db) return;
+      const { data, error } = await db.from('labcare_tickets').select('*').order('created_at', { ascending: false });
+      if (error) { console.warn('Supabase:', error.message); return; }
+      state.tickets = data.map(ticketFromRow);
+      const nums = state.tickets.map(t => parseInt(String(t.id).replace('TK-', ''), 10)).filter(n => !isNaN(n));
+      state.nextTicketNum = nums.length ? Math.max(...nums) + 1 : 1;
+      derivePcStatus();
+      saveState();
+      renderAll();
+    }
+
+    async function initAuth() {
+      if (!db) return;
+      const { data } = await db.auth.getSession();
+      authUser = data.session ? data.session.user : null;
+      renderAuth();
+      db.auth.onAuthStateChange((_e, session) => {
+        authUser = session ? session.user : null;
+        renderAuth();
+        renderTeknisi();
+      });
+    }
+
+    function renderAuth() {
+      const out = document.getElementById('auth-logged-out');
+      const inn = document.getElementById('auth-logged-in');
+      if (!out || !inn) return;
+      out.classList.toggle('hidden', !!authUser);
+      out.classList.toggle('flex', !authUser);
+      inn.classList.toggle('hidden', !authUser);
+      inn.classList.toggle('flex', !!authUser);
+      if (authUser) document.getElementById('auth-user-email').textContent = authUser.email;
     }
 
     function nowTimestamp() {
@@ -1635,9 +1719,18 @@
       });
     }
 
-    function updateTicketStatus(ticketId, newStatus, serviceNote) {
+    async function updateTicketStatus(ticketId, newStatus, serviceNote) {
+      if (!authUser) { showToast('Login teknisi dulu untuk mengubah status tiket.', 'error'); switchTab('teknisi'); return; }
       const ticket = state.tickets.find(t => t.id === ticketId);
       if (!ticket) return;
+      if (db) {
+        const { error } = await db.from('labcare_tickets').update({
+          status: newStatus,
+          resolution_note: serviceNote || ticket.serviceNote || '',
+          resolved_at: newStatus === 'selesai' ? new Date().toISOString() : null
+        }).eq('id', ticketId);
+        if (error) { showToast('Gagal menyimpan ke database: ' + error.message, 'error'); return; }
+      }
 
       ticket.status = newStatus;
       ticket.updatedAt = nowTimestamp();
@@ -1967,7 +2060,7 @@
         showToast(`Stiker QR ${pcCode} berhasil dipindai.`, 'info');
       });
 
-      document.getElementById('form-lapor').addEventListener('submit', e => {
+      document.getElementById('form-lapor').addEventListener('submit', async e => {
         e.preventDefault();
         const pcId = document.getElementById('lapor-pc-id').value;
         const catId = document.getElementById('lapor-category-value').value;
@@ -1989,6 +2082,13 @@
           serviceNote: ''
         };
 
+        if (db) {
+          const { error } = await db.from('labcare_tickets').insert({
+            id: newTicket.id, pc_id: pcId, category: catObj.id, category_label: catObj.label,
+            description: desc, reporter, status: 'baru'
+          });
+          if (error) { showToast('Gagal mengirim laporan ke database: ' + error.message, 'error'); return; }
+        }
         state.tickets.unshift(newTicket);
 
         // Update status PC di denah
@@ -2086,6 +2186,22 @@
       // Inisialisasi tampilan awal
       switchTab('denah');
       handleUrlHash();
+      initAuth();
+      syncFromDb();
+      setInterval(syncFromDb, 30000);
+      document.getElementById('btn-auth-login').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const { error } = await db.auth.signInWithPassword({ email, password });
+        showToast(error ? 'Login gagal: ' + error.message : 'Login teknisi berhasil.', error ? 'error' : 'success');
+      });
+      document.getElementById('btn-auth-signup').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const { error } = await db.auth.signUp({ email, password });
+        showToast(error ? 'Pendaftaran gagal: ' + error.message : 'Akun teknisi terdaftar. Cek email untuk konfirmasi bila diminta, lalu masuk.', error ? 'error' : 'success');
+      });
+      document.getElementById('btn-auth-logout').addEventListener('click', async () => { await db.auth.signOut(); showToast('Sudah keluar dari mode teknisi.', 'info'); });
     });
   </script>
 </body>
