@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LabCare — Pemantauan &amp; Pelaporan Lab Desain Grafis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script id="labcare-tw-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
+          },
+          colors: {
+            paper: '#F7F7F5',
+            ink: '#111111',
+            muted: '#52524E',
+            line: '#E2E2DD',
+            swiss: '#D92B2B',
+          }
+        }
+      }
+    }
+  </script>
+  <style id="labcare-custom-style">
+    :root {
+      --bg-paper: #F7F7F5;
+      --bg-surface: #FFFFFF;
+      --border-line: #E2E2DD;
+      --text-ink: #111111;
+      --text-muted: #52524E;
+      --accent-swiss: #D92B2B;
+    }
+
+    html, body {
+      background-color: var(--bg-paper);
+      color: var(--text-ink);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fokus keyboard yang jelas (WCAG) */
+    *:focus-visible {
+      outline: 2px solid #D92B2B;
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar navigasi horizontal yang bersih di mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Pola garis 1px untuk Tes Ketajaman Monitor */
+    .sharpness-lines-h {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        #111111 0px,
+        #111111 1px,
+        #FFFFFF 1px,
+        #FFFFFF 2px
+      );
+    }
+    .sharpness-lines-v {
+      background-image: repeating-linear-gradient(
+        to right,
+        #111111 0px,
+        #111111 1px,
+        #FFFFFF 1px,
+        #FFFFFF 2px
+      );
+    }
+    .sharpness-grid {
+      background-size: 16px 16px;
+      background-image:
+        linear-gradient(to right, #D4D4CE 1px, transparent 1px),
+        linear-gradient(to bottom, #D4D4CE 1px, transparent 1px);
+    }
+
+    /* Aturan Cetak khusus Lembar Stiker QR */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      header, nav, main > section:not(#tab-qr), .no-print, #toast-container, #confirm-modal, #pc-popup, #fullscreen-test-overlay {
+        display: none !important;
+      }
+      #tab-qr {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #qr-print-area {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 16px !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      .sticker-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 1.5px solid #111111 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER UTAMA -->
+  <header class="bg-white border-b border-line sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+        <!-- Identitas Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 bg-ink text-white flex items-center justify-center rounded font-mono font-bold text-sm shrink-0 border border-ink">
+            LC
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base tracking-tight text-ink">LabCare</span>
+              <span class="hidden sm:inline-block font-mono text-[11px] uppercase tracking-wider px-1.5 py-0.5 bg-paper border border-line text-muted rounded">v1.0</span>
+            </div>
+            <p class="text-xs text-muted truncate">Lab Desain Grafis · Polimedia PSDKU Medan</p>
+          </div>
+        </div>
+
+        <!-- Aksi Header -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-quick-report-header" class="min-h-[44px] px-3.5 py-2 bg-swiss text-white text-xs sm:text-sm font-semibold rounded hover:bg-[#B91C1C] transition-colors inline-flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+            </svg>
+            <span>Lapor Cepat</span>
+          </button>
+          <button type="button" id="btn-download-zip" class="min-h-[44px] px-3 py-2 bg-white text-ink border border-line text-xs sm:text-sm font-semibold rounded hover:border-ink transition-colors inline-flex items-center gap-1.5" title="Unduh paket kode LabCare (.zip)">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+            </svg>
+            <span>ZIP</span>
+          </button>
+          <button type="button" id="btn-reset-demo" class="min-h-[44px] px-3 py-2 bg-white text-muted border border-line text-xs sm:text-sm font-medium rounded hover:text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5" title="Kembalikan data awal demo">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+            </svg>
+            <span class="hidden md:inline">Reset Demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGASI 7 FITUR -->
+      <nav aria-label="Navigasi Utama LabCare" class="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-line/70">
+        <button type="button" data-tab="denah" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+          <span>1. Denah Lab</span>
+        </button>
+        <button type="button" data-tab="lapor" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/></svg>
+          <span>2. Lapor QR</span>
+        </button>
+        <button type="button" data-tab="monitor" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25"/></svg>
+          <span>3. Tes Monitor</span>
+        </button>
+        <button type="button" data-tab="p3k" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>4. P3K PC Lag</span>
+        </button>
+        <button type="button" data-tab="qr" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+          <span>5. Stiker QR</span>
+        </button>
+        <button type="button" data-tab="teknisi" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/></svg>
+          <span>6. Mode Teknisi</span>
+          <span id="badge-teknisi" class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-ink text-white tabular-nums">0</span>
+        </button>
+        <button type="button" data-tab="audit" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+          <span>7. Audit &amp; Riwayat</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =========================================================
+         TAB 1: DENAH LAB INTERAKTIF
+    ========================================================= -->
+    <section id="tab-denah" class="tab-panel space-y-6">
+      <!-- Header Seksi -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">01 · Pemantauan Real-Time</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Denah Laboratorium Desain Grafis</h1>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-medium text-muted">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#15803D]"></span>Siap Pakai</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>Perlu Cek / Lag</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span>Mati / Rusak</span>
+        </div>
+      </div>
+
+      <!-- Ringkasan Angka -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white border border-line rounded p-4">
+          <p class="font-mono text-xs uppercase tracking-wider text-muted">Total Unit</p>
+          <p id="stat-total" class="text-3xl font-bold text-ink mt-1 tabular-nums">20</p>
+          <p class="text-xs text-muted mt-1">PC-01 s.d. PC-20</p>
+        </div>
+        <div class="bg-[#ECFDF5] border border-[#BBF7D0] rounded p-4">
+          <p class="font-mono text-xs uppercase tracking-wider text-[#15803D]">Siap Pakai</p>
+          <p id="stat-normal" class="text-3xl font-bold text-[#15803D] mt-1 tabular-nums">0</p>
+          <p class="text-xs text-[#15803D]/80 mt-1">Kondisi normal</p>
+        </div>
+        <div class="bg-[#FFFBEB] border border-[#FDE68A] rounded p-4">
+          <p class="font-mono text-xs uppercase tracking-wider text-[#B45309]">Perlu Cek / Lag</p>
+          <p id="stat-warning" class="text-3xl font-bold text-[#B45309] mt-1 tabular-nums">0</p>
+          <p class="text-xs text-[#B45309]/80 mt-1">Monitor / performa</p>
+        </div>
+        <div class="bg-[#FEF2F2] border border-[#FECACA] rounded p-4">
+          <p class="font-mono text-xs uppercase tracking-wider text-[#DC2626]">Mati / Rusak</p>
+          <p id="stat-broken" class="text-3xl font-bold text-[#DC2626] mt-1 tabular-nums">0</p>
+          <p class="text-xs text-[#DC2626]/80 mt-1">Tidak dapat dipakai</p>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian -->
+      <div class="bg-white border border-line rounded p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status unit">
+          <button type="button" data-filter="all" class="denah-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-semibold rounded border transition-colors">Semua (20)</button>
+          <button type="button" data-filter="normal" class="denah-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Siap Pakai</button>
+          <button type="button" data-filter="warning" class="denah-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Perlu Cek / Lag</button>
+          <button type="button" data-filter="broken" class="denah-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Mati / Rusak</button>
+        </div>
+        <div class="relative w-full md:w-64">
+          <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          <input type="text" id="denah-search" placeholder="Cari nomor PC (mis. PC-04)..." class="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm bg-paper border border-line rounded text-ink placeholder:text-muted">
+        </div>
+      </div>
+
+      <!-- Grid Denah + Panel Detail -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Area Denah Meja -->
+        <div class="lg:col-span-8 bg-white border border-line rounded p-4 sm:p-6">
+          <!-- Bagian Depan: Meja Dosen / Proyektor -->
+          <div class="mb-6 pb-4 border-b border-dashed border-line flex flex-col items-center">
+            <div class="w-full max-w-md bg-ink text-white text-center py-2.5 px-4 rounded font-mono text-xs tracking-widest uppercase">
+              MEJA DOSEN / PROYEKTOR · BAGIAN DEPAN
+            </div>
+          </div>
+
+          <!-- 4 Baris Meja dengan Lorong Tengah -->
+          <div id="denah-grid" class="space-y-4">
+            <!-- Dirender via JS -->
+          </div>
+        </div>
+
+        <!-- Panel Detail Unit Terpilih -->
+        <aside class="lg:col-span-4 bg-white border border-line rounded p-5 sticky top-32">
+          <div id="pc-detail-empty" class="text-center py-10 space-y-2">
+            <svg class="w-8 h-8 mx-auto text-muted" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25"/></svg>
+            <p class="font-semibold text-sm text-ink">Pilih Unit Komputer</p>
+            <p class="text-xs text-muted">Klik salah satu meja PC di denah untuk melihat detail status, catatan perangkat, dan riwayat tiket terakhir.</p>
+          </div>
+          <div id="pc-detail-content" class="hidden space-y-4">
+            <!-- Dirender via JS -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: LAPOR CEPAT VIA QR
+    ========================================================= -->
+    <section id="tab-lapor" class="tab-panel hidden space-y-6">
+      <div class="border-b border-line pb-4">
+        <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">02 · Pelaporan Instan Mahasiswa</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Lapor Cepat via Stiker QR</h1>
+        <p class="text-sm text-muted mt-1">Pindai QR di meja komputer (atau pilih unit secara manual) untuk mengirim laporan langsung ke antrean teknisi.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Simulasi Pindai QR -->
+        <div class="lg:col-span-5 bg-white border border-line rounded p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-ink">Simulasi Pindai QR Meja</h2>
+            <span class="font-mono text-[11px] uppercase px-2 py-0.5 bg-paper border border-line rounded text-muted">Hash URL Aktif</span>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">
+            Saat mahasiswa memindai stiker QR di meja, tautan otomatis membuka <code class="font-mono bg-paper px-1 py-0.5 rounded border border-line text-ink">#pc=PC-XX</code> dan mengisi nomor komputer tanpa perlu mengetik.
+          </p>
+
+          <div class="space-y-2">
+            <label for="qr-sim-select" class="block text-xs font-mono uppercase tracking-wider text-muted">Pilih Unit untuk Simulasi Pindai</label>
+            <div class="flex gap-2">
+              <select id="qr-sim-select" class="flex-1 min-h-[44px] px-3 py-2 text-sm font-mono bg-paper border border-line rounded text-ink">
+                <!-- Diisi JS -->
+              </select>
+              <button type="button" id="btn-sim-scan" class="min-h-[44px] px-4 py-2 bg-ink text-white text-xs sm:text-sm font-semibold rounded hover:bg-ink/85 transition-colors whitespace-nowrap">
+                Simulasi Pindai
+              </button>
+            </div>
+          </div>
+
+          <div id="qr-scan-feedback" class="p-3 bg-paper border border-line rounded text-xs font-mono text-muted">
+            Status: Menunggu pemindaian atau pemilihan unit PC.
+          </div>
+        </div>
+
+        <!-- Form Laporan -->
+        <form id="form-lapor" class="lg:col-span-7 bg-white border border-line rounded p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h2 class="font-bold text-base text-ink">Formulir Gangguan Perangkat</h2>
+            <span id="lapor-pc-badge" class="font-mono text-sm font-bold px-2.5 py-1 bg-ink text-white rounded">PC-01</span>
+          </div>
+
+          <div>
+            <label for="lapor-pc-id" class="block text-xs font-mono uppercase tracking-wider text-muted mb-1.5">Nomor Unit Komputer</label>
+            <select id="lapor-pc-id" required class="w-full min-h-[44px] px-3 py-2 text-sm font-mono bg-paper border border-line rounded text-ink">
+              <!-- Diisi JS -->
+            </select>
+          </div>
+
+          <div>
+            <span class="block text-xs font-mono uppercase tracking-wider text-muted mb-2">Kategori Masalah (Pilih Satu)</span>
+            <div id="lapor-category-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Diisi JS -->
+            </div>
+            <input type="hidden" id="lapor-category-value" required>
+          </div>
+
+          <div>
+            <label for="lapor-desc" class="block text-xs font-mono uppercase tracking-wider text-muted mb-1.5">Keterangan Singkat</label>
+            <textarea id="lapor-desc" rows="3" required placeholder="Contoh: Layar berkedip saat buka Illustrator, atau CPU tidak menyala sama sekali." class="w-full p-3 text-sm bg-paper border border-line rounded text-ink placeholder:text-muted"></textarea>
+          </div>
+
+          <div>
+            <label for="lapor-reporter" class="block text-xs font-mono uppercase tracking-wider text-muted mb-1.5">Nama / Kelas Pelapor (Opsional)</label>
+            <input type="text" id="lapor-reporter" placeholder="Contoh: Zikri — DG 3 C" class="w-full min-h-[44px] px-3 py-2 text-sm bg-paper border border-line rounded text-ink placeholder:text-muted">
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p class="text-xs text-muted">Laporan langsung memperbarui Denah Lab &amp; Mode Teknisi.</p>
+            <button type="submit" class="min-h-[44px] px-6 py-2.5 bg-swiss text-white text-sm font-semibold rounded hover:bg-[#B91C1C] transition-colors">
+              Kirim Laporan Gangguan
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: TES MONITOR MANDIRI
+    ========================================================= -->
+    <section id="tab-monitor" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">03 · Kalibrasi &amp; Diagnostik Layar</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Tes Monitor Mandiri</h1>
+          <p class="text-sm text-muted mt-1">Periksa akurasi warna, dead pixel, gradasi kontras, dan ketajaman layar sebelum mulai mendesain.</p>
+        </div>
+        <button type="button" id="btn-report-monitor" class="min-h-[44px] px-4 py-2 bg-swiss text-white text-xs sm:text-sm font-semibold rounded hover:bg-[#B91C1C] transition-colors shrink-0">
+          Monitor Bermasalah? Lapor Sekarang
+        </button>
+      </div>
+
+      <!-- Pemilih Mode Uji -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" data-test="solid" class="monitor-mode-btn min-h-[44px] p-3.5 text-left rounded border transition-colors">
+          <span class="font-mono text-[11px] uppercase text-muted block">Mode A</span>
+          <span class="font-semibold text-sm text-ink">Warna Solid</span>
+        </button>
+        <button type="button" data-test="grayscale" class="monitor-mode-btn min-h-[44px] p-3.5 text-left rounded border transition-colors">
+          <span class="font-mono text-[11px] uppercase text-muted block">Mode B</span>
+          <span class="font-semibold text-sm text-ink">Gradasi 16 Tingkat</span>
+        </button>
+        <button type="button" data-test="sharpness" class="monitor-mode-btn min-h-[44px] p-3.5 text-left rounded border transition-colors">
+          <span class="font-mono text-[11px] uppercase text-muted block">Mode C</span>
+          <span class="font-semibold text-sm text-ink">Ketajaman &amp; Teks</span>
+        </button>
+        <button type="button" data-test="swatches" class="monitor-mode-btn min-h-[44px] p-3.5 text-left rounded border transition-colors">
+          <span class="font-mono text-[11px] uppercase text-muted block">Mode D</span>
+          <span class="font-semibold text-sm text-ink">Referensi sRGB/Cetak</span>
+        </button>
+      </div>
+
+      <!-- Kanvas Pratinjau Uji -->
+      <div class="bg-white border border-line rounded overflow-hidden">
+        <div class="px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-paper">
+          <div id="monitor-mode-caption" class="text-xs font-mono text-ink font-medium">
+            Mode A: Warna Solid — Klik warna di bawah untuk mengecek dead pixel &amp; pergeseran warna.
+          </div>
+          <button type="button" id="btn-open-fullscreen" class="min-h-[40px] px-3.5 py-1.5 bg-ink text-white text-xs font-semibold rounded hover:bg-ink/85 transition-colors inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+            <span>Buka Layar Penuh</span>
+          </button>
+        </div>
+
+        <!-- Kontainer Pratinjau Dinamis -->
+        <div id="monitor-preview-stage" class="min-h-[340px] sm:min-h-[400px] p-4 sm:p-6 flex flex-col justify-center">
+          <!-- Dirender via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: PANDUAN P3K PC LAG
+    ========================================================= -->
+    <section id="tab-p3k" class="tab-panel hidden space-y-6">
+      <div class="border-b border-line pb-4">
+        <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">04 · Penanganan Awal Mandiri</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Panduan P3K PC Lag</h1>
+        <p class="text-sm text-muted mt-1">Lakukan 5 langkah pemeriksaan aman berikut sebelum melaporkan komputer lambat ke teknisi.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 bg-white border border-line rounded p-5 sm:p-6 space-y-5">
+          <!-- Bar Progres -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="uppercase tracking-wider text-muted">Progres Pemeriksaan</span>
+              <span id="p3k-progress-text" class="font-bold text-ink tabular-nums">0 / 5 Langkah</span>
+            </div>
+            <div class="w-full h-2 bg-paper border border-line rounded overflow-hidden">
+              <div id="p3k-progress-bar" class="h-full bg-ink transition-all duration-200" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Checklist 5 Langkah -->
+          <div id="p3k-checklist" class="divide-y divide-line">
+            <!-- Dirender via JS -->
+          </div>
+        </div>
+
+        <!-- Panel Hasil P3K -->
+        <aside class="lg:col-span-4 bg-white border border-line rounded p-5 space-y-4">
+          <h2 class="font-bold text-base text-ink">Hasil Pemeriksaan</h2>
+          <p class="text-xs text-muted leading-relaxed">
+            Setelah menjalankan langkah di samping, tentukan kondisi komputer saat ini. Jika masih tersendat saat membuka aplikasi desain atau saat idle, segera kirim laporan.
+          </p>
+          <div>
+            <label for="p3k-pc-select" class="block text-xs font-mono uppercase tracking-wider text-muted mb-1.5">Unit yang Sedang Dicek</label>
+            <select id="p3k-pc-select" class="w-full min-h-[44px] px-3 py-2 text-sm font-mono bg-paper border border-line rounded text-ink">
+              <!-- Diisi JS -->
+            </select>
+          </div>
+          <div class="space-y-2.5 pt-2">
+            <button type="button" id="btn-p3k-normal" class="w-full min-h-[44px] px-4 py-2.5 bg-[#15803D] text-white text-sm font-semibold rounded hover:bg-[#166534] transition-colors">
+              PC Kembali Normal
+            </button>
+            <button type="button" id="btn-p3k-report" class="w-full min-h-[44px] px-4 py-2.5 bg-swiss text-white text-sm font-semibold rounded hover:bg-[#B91C1C] transition-colors">
+              Masih Lag — Lapor ke Teknisi
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: SISTEM STIKER QR PER UNIT
+    ========================================================= -->
+    <section id="tab-qr" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-4 no-print">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">05 · Identitas Fisik Meja</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Sistem Stiker QR per Unit</h1>
+          <p class="text-sm text-muted mt-1">Desain stiker meja bergaya Swiss minimalis dengan kode QR unik untuk setiap unit PC-01 s.d. PC-20.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="qr-unit-filter" class="min-h-[44px] px-3 py-2 text-sm font-mono bg-white border border-line rounded text-ink">
+            <option value="single">Pratinjau 1 Unit (PC-01)</option>
+            <option value="all">Tampilkan Semua 20 Unit</option>
+          </select>
+          <select id="qr-specific-pc" class="min-h-[44px] px-3 py-2 text-sm font-mono bg-white border border-line rounded text-ink">
+            <!-- Diisi JS -->
+          </select>
+          <button type="button" id="btn-print-qr" class="min-h-[44px] px-4 py-2 bg-ink text-white text-xs sm:text-sm font-semibold rounded hover:bg-ink/85 transition-colors inline-flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+            <span>Cetak Lembar Stiker</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Pratinjau / Cetak Stiker -->
+      <div id="qr-print-area" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Dirender via JS -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 6: MODE TEKNISI
+    ========================================================= -->
+    <section id="tab-teknisi" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">06 · Antrean Servis &amp; Prioritas</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Mode Teknisi Laboratorium</h1>
+          <p class="text-sm text-muted mt-1">Diurutkan otomatis berdasarkan prioritas: Mati Total di atas, diikuti Monitor, lalu PC Lag.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status tiket">
+          <button type="button" data-tfilter="aktif" class="tech-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-semibold rounded border transition-colors">Aktif (Baru &amp; Diproses)</button>
+          <button type="button" data-tfilter="baru" class="tech-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Baru</button>
+          <button type="button" data-tfilter="diproses" class="tech-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Diproses</button>
+          <button type="button" data-tfilter="selesai" class="tech-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded border transition-colors">Selesai</button>
+        </div>
+      </div>
+
+      <div id="teknisi-list" class="space-y-4">
+        <!-- Dirender via JS -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 7: RIWAYAT & AUDIT PERANGKAT
+    ========================================================= -->
+    <section id="tab-audit" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-1">07 · Evaluasi &amp; Inventaris Berkala</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Riwayat &amp; Audit Perangkat</h1>
+          <p class="text-sm text-muted mt-1">Identifikasi komputer yang paling sering bermasalah untuk jadwal perawatan rutin atau penggantian unit.</p>
+        </div>
+        <button type="button" id="btn-export-csv" class="min-h-[44px] px-4 py-2 bg-ink text-white text-xs sm:text-sm font-semibold rounded hover:bg-ink/85 transition-colors inline-flex items-center gap-2 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+          <span>Ekspor CSV</span>
+        </button>
+      </div>
+
+      <!-- Grafik Batang Horizontal: Unit Paling Sering Bermasalah -->
+      <div class="bg-white border border-line rounded p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-base text-ink">Unit Paling Sering Bermasalah (Total Tiket Tercatat)</h2>
+          <span class="font-mono text-xs text-muted">Top 6 Unit</span>
+        </div>
+        <div id="audit-bar-chart" class="space-y-3">
+          <!-- Dirender via JS -->
+        </div>
+      </div>
+
+      <!-- Filter & Tabel Log -->
+      <div class="bg-white border border-line rounded overflow-hidden">
+        <div class="p-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-paper">
+          <h2 class="font-bold text-sm text-ink">Log Riwayat Gangguan &amp; Servis</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="audit-filter-pc" class="min-h-[40px] px-3 py-1.5 text-xs font-mono bg-white border border-line rounded text-ink">
+              <option value="all">Semua Unit PC</option>
+            </select>
+            <select id="audit-filter-status" class="min-h-[40px] px-3 py-1.5 text-xs font-mono bg-white border border-line rounded text-ink">
+              <option value="all">Semua Status</option>
+              <option value="baru">Baru</option>
+              <option value="diproses">Diproses</option>
+              <option value="selesai">Selesai</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-line bg-paper/60 font-mono text-[11px] uppercase tracking-wider text-muted">
+                <th class="py-3 px-4">ID Tiket</th>
+                <th class="py-3 px-4">Unit</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Keterangan &amp; Tindakan</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Waktu</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body" class="divide-y divide-line text-sm">
+              <!-- Dirender via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-line py-4 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+      <span>LabCare · Prototipe Pemantauan Laboratorium Desain Grafis (Polimedia PSDKU Medan)</span>
+      <span class="font-mono">Data tersimpan lokal di browser (localStorage)</span>
+    </div>
+  </footer>
+
+  <!-- OVERLAY LAYAR PENUH TES MONITOR -->
+  <div id="fullscreen-test-overlay" class="fixed inset-0 z-50 hidden flex-col bg-black">
+    <div id="fs-stage" class="flex-1 w-full h-full relative flex items-center justify-center"></div>
+    <div id="fs-controls" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white/95 border border-line px-4 py-2 rounded flex items-center gap-3 text-xs font-mono text-ink">
+      <span id="fs-hint">Tekan ESC atau klik Tutup untuk keluar</span>
+      <button type="button" id="btn-fs-next" class="hidden px-3 py-1.5 bg-paper border border-line rounded font-semibold hover:border-ink">Ganti Warna</button>
+      <button type="button" id="btn-fs-close" class="px-3 py-1.5 bg-ink text-white rounded font-semibold hover:bg-swiss">Tutup</button>
+    </div>
+  </div>
+
+  <!-- POPUP DETAIL PC + QR (muncul saat unit di denah diklik) -->
+  <div id="pc-popup" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="pc-popup-title">
+    <div class="bg-white border-2 border-ink rounded max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div id="pc-popup-content"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btn-popup-lapor" class="min-h-[44px] px-3 py-2 bg-swiss text-white text-xs font-semibold rounded hover:bg-[#B91C1C] transition-colors">Lapor Masalah</button>
+        <button type="button" id="btn-popup-close" class="min-h-[44px] px-3 py-2 bg-white text-ink border border-line text-xs font-semibold rounded hover:border-ink transition-colors">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI RESET DEMO (Pengganti confirm() native) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="bg-white border border-line rounded max-w-md w-full p-6 space-y-4">
+      <h2 id="confirm-title" class="font-bold text-lg text-ink">Reset Data Demo?</h2>
+      <p class="text-sm text-muted">Semua laporan baru dan perubahan status teknisi akan dikembalikan ke data awal demonstrasi LabCare.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btn-confirm-cancel" class="min-h-[44px] px-4 py-2 bg-white border border-line text-sm font-medium rounded hover:border-ink">Batal</button>
+        <button type="button" id="btn-confirm-ok" class="min-h-[44px] px-4 py-2 bg-swiss text-white text-sm font-semibold rounded hover:bg-[#B91C1C]">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <script id="labcare-main-script">
+    /* =========================================================================
+       LABCARE — STATE MANAGEMENT & DATA DEMO
+    ========================================================================= */
+    const STORAGE_KEY = 'labcare_polimedia_medan_v1';
+
+    const CATEGORIES = [
+      { id: 'mati', label: 'PC Mati Total', priority: 1, pcStatus: 'broken' },
+      { id: 'monitor', label: 'Monitor Buram / Warna Meleset', priority: 2, pcStatus: 'warning' },
+      { id: 'lag_desain', label: 'PC Lag (Saat Desain)', priority: 3, pcStatus: 'warning' },
+      { id: 'lag_idle', label: 'PC Lag (Saat Idle)', priority: 3, pcStatus: 'warning' },
+      { id: 'aksesori', label: 'Aksesori / Kabel', priority: 4, pcStatus: 'warning' }
+    ];
+
+    const SOLID_COLORS = [
+      { name: 'Merah (R)', hex: '#FF0000' },
+      { name: 'Hijau (G)', hex: '#00FF00' },
+      { name: 'Biru (B)', hex: '#0000FF' },
+      { name: 'Putih', hex: '#FFFFFF' },
+      { name: 'Hitam', hex: '#000000' },
+      { name: 'Cyan (C)', hex: '#00FFFF' },
+      { name: 'Magenta (M)', hex: '#FF00FF' },
+      { name: 'Kuning (Y)', hex: '#FFFF00' }
+    ];
+
+    const P3K_STEPS = [
+      {
+        id: 'step1',
+        title: 'Buka Task Manager (Ctrl + Shift + Esc)',
+        desc: 'Periksa tab Processes. Tutup aplikasi berat yang tidak dipakai (misalnya browser dengan banyak tab atau aplikasi desain yang hang).'
+      },
+      {
+        id: 'step2',
+        title: 'Cek Ruang Kosong Drive C: (Minimal 15 GB)',
+        desc: 'Aplikasi seperti Photoshop dan Illustrator membutuhkan scratch disk di Drive C:. Jika bar berwarna merah, pindahkan file kerja ke Drive D:.'
+      },
+      {
+        id: 'step3',
+        title: 'Bersihkan Folder Sementara (%temp%)',
+        desc: 'Tekan Win + R, ketik %temp%, lalu tekan Enter. Pilih semua file sementara (Ctrl + A) dan hapus yang diizinkan sistem.'
+      },
+      {
+        id: 'step4',
+        title: 'Tutup Tab Browser & Ekstensi Berat',
+        desc: 'Sisakan maksimal 3-5 tab aktif di Chrome/Edge agar RAM tetap lega untuk rendering vektor maupun layout.'
+      },
+      {
+        id: 'step5',
+        title: 'Lakukan Restart Bersih',
+        desc: 'Simpan seluruh file desain terlebih dahulu, lalu klik Start > Power > Restart (bukan Shut Down) untuk menyegarkan memori sistem.'
+      }
+    ];
+
+    function buildInitialData() {
+      const pcs = [];
+      for (let i = 1; i <= 20; i++) {
+        const id = 'PC-' + String(i).padStart(2, '0');
+        let status = 'normal';
+        let issueType = null;
+        let notes = 'Siap digunakan untuk praktik desain grafis.';
+
+        if (id === 'PC-04') {
+          status = 'broken';
+          issueType = 'mati';
+          notes = 'CPU tidak merespons saat tombol daya ditekan; lampu PSU padam.';
+        } else if (id === 'PC-14') {
+          status = 'broken';
+          issueType = 'mati';
+          notes = 'Unit mati total setelah listrik sempat turun kemarin sore.';
+        } else if (id === 'PC-07') {
+          status = 'warning';
+          issueType = 'monitor';
+          notes = 'Tampilan warna condong kekuningan, hasil cetak berbeda dengan layar.';
+        } else if (id === 'PC-18') {
+          status = 'warning';
+          issueType = 'monitor';
+          notes = 'Layar tampak agak buram dan kontras redup di sisi kiri.';
+        } else if (id === 'PC-03') {
+          status = 'warning';
+          issueType = 'lag_desain';
+          notes = 'Sering macet saat ekspor file PDF resolusi tinggi di Illustrator.';
+        } else if (id === 'PC-11') {
+          status = 'warning';
+          issueType = 'lag_idle';
+          notes = 'Kursor tersendat meski baru dinyalakan dan belum membuka aplikasi.';
+        } else if (id === 'PC-16') {
+          status = 'warning';
+          issueType = 'lag_desain';
+          notes = 'Drive C: hampir penuh, Photoshop memunculkan peringatan scratch disk.';
+        }
+
+        pcs.push({
+          id,
+          row: Math.ceil(i / 5),
+          col: ((i - 1) % 5) + 1,
+          status,
+          issueType,
+          specs: 'Intel Core i5 · RAM 16 GB · SSD 512 GB · IPS 24" FHD',
+          notes
+        });
+      }
+
+      const tickets = [
+        {
+          id: 'TK-107',
+          pcId: 'PC-04',
+          category: 'mati',
+          categoryLabel: 'PC Mati Total',
+          priority: 1,
+          description: 'Tombol power ditekan tidak menyala sama sekali, kabel power sudah dicek terpasang.',
+          reporter: 'Raka — DG 3 C',
+          status: 'baru',
+          createdAt: '2026-12-22 08:15',
+          updatedAt: '2026-12-22 08:15',
+          serviceNote: ''
+        },
+        {
+          id: 'TK-106',
+          pcId: 'PC-14',
+          category: 'mati',
+          categoryLabel: 'PC Mati Total',
+          priority: 1,
+          description: 'Komputer mati total, tidak ada suara kipas maupun lampu indikator.',
+          reporter: 'Nadia — DG 3 A',
+          status: 'diproses',
+          createdAt: '2026-12-21 15:40',
+          updatedAt: '2026-12-22 09:00',
+          serviceNote: 'Sedang dicek modul PSU oleh teknisi lab.'
+        },
+        {
+          id: 'TK-105',
+          pcId: 'PC-07',
+          category: 'monitor',
+          categoryLabel: 'Monitor Buram / Warna Meleset',
+          priority: 2,
+          description: 'Warna putih terlihat kekuningan, mengganggu koreksi warna poster.',
+          reporter: 'Zikri — DG 3 C',
+          status: 'baru',
+          createdAt: '2026-12-22 09:10',
+          updatedAt: '2026-12-22 09:10',
+          serviceNote: ''
+        },
+        {
+          id: 'TK-104',
+          pcId: 'PC-18',
+          category: 'monitor',
+          categoryLabel: 'Monitor Buram / Warna Meleset',
+          priority: 2,
+          description: 'Teks kecil tampak buram dan kecerahan monitor tidak stabil.',
+          reporter: 'Dina — DG 3 B',
+          status: 'baru',
+          createdAt: '2026-12-21 13:20',
+          updatedAt: '2026-12-21 13:20',
+          serviceNote: ''
+        },
+        {
+          id: 'TK-103',
+          pcId: 'PC-03',
+          category: 'lag_desain',
+          categoryLabel: 'PC Lag (Saat Desain)',
+          priority: 3,
+          description: 'Illustrator sering Not Responding saat memproses efek bayangan.',
+          reporter: 'Fajar — DG 3 C',
+          status: 'baru',
+          createdAt: '2026-12-22 10:05',
+          updatedAt: '2026-12-22 10:05',
+          serviceNote: ''
+        },
+        {
+          id: 'TK-102',
+          pcId: 'PC-11',
+          category: 'lag_idle',
+          categoryLabel: 'PC Lag (Saat Idle)',
+          priority: 3,
+          description: 'Sudah dicoba P3K lag tapi tetap lambat bahkan saat tidak buka aplikasi.',
+          reporter: 'Siti — DG 3 A',
+          status: 'diproses',
+          createdAt: '2026-12-21 11:30',
+          updatedAt: '2026-12-22 08:45',
+          serviceNote: 'Dijadwalkan pemindaian startup dan pengecekan kesehatan SSD.'
+        },
+        {
+          id: 'TK-101',
+          pcId: 'PC-16',
+          category: 'lag_desain',
+          categoryLabel: 'PC Lag (Saat Desain)',
+          priority: 3,
+          description: 'Drive C sisa 2 GB, Photoshop tidak bisa menyimpan file kerja.',
+          reporter: 'Bagas — DG 3 B',
+          status: 'baru',
+          createdAt: '2026-12-22 10:30',
+          updatedAt: '2026-12-22 10:30',
+          serviceNote: ''
+        },
+        // Riwayat selesai untuk memperkaya data Audit
+        {
+          id: 'TK-099',
+          pcId: 'PC-04',
+          category: 'lag_desain',
+          categoryLabel: 'PC Lag (Saat Desain)',
+          priority: 3,
+          description: 'RAM penuh dan sering restart sendiri saat render.',
+          reporter: 'Ilham — DG 3 C',
+          status: 'selesai',
+          createdAt: '2026-12-10 14:00',
+          updatedAt: '2026-12-11 09:30',
+          serviceNote: 'Pembersihan kipas CPU dan reseat keping RAM.'
+        },
+        {
+          id: 'TK-098',
+          pcId: 'PC-07',
+          category: 'monitor',
+          categoryLabel: 'Monitor Buram / Warna Meleset',
+          priority: 2,
+          description: 'Kabel HDMI longgar menyebabkan layar berkedip.',
+          reporter: 'Putri — DG 3 A',
+          status: 'selesai',
+          createdAt: '2026-12-08 10:15',
+          updatedAt: '2026-12-08 13:00',
+          serviceNote: 'Penggantian kabel HDMI baru.'
+        },
+        {
+          id: 'TK-097',
+          pcId: 'PC-03',
+          category: 'lag_idle',
+          categoryLabel: 'PC Lag (Saat Idle)',
+          priority: 3,
+          description: 'Banyak file sampah mahasiswa semester lalu menumpuk di Desktop.',
+          reporter: 'Andi — DG 3 B',
+          status: 'selesai',
+          createdAt: '2026-12-05 09:00',
+          updatedAt: '2026-12-05 11:20',
+          serviceNote: 'Pembersihan partisi C dan reset profil sementara.'
+        },
+        {
+          id: 'TK-096',
+          pcId: 'PC-11',
+          category: 'aksesori',
+          categoryLabel: 'Aksesori / Kabel',
+          priority: 4,
+          description: 'Scroll mouse loncat-loncat saat zoom kanvas.',
+          reporter: 'Mila — DG 3 C',
+          status: 'selesai',
+          createdAt: '2026-12-02 13:45',
+          updatedAt: '2026-12-02 15:00',
+          serviceNote: 'Diganti dengan unit mouse cadangan.'
+        }
+      ];
+
+      return { pcs, tickets, nextTicketNum: 108 };
+    }
+
+    let state = loadState();
+    let activeTab = 'denah';
+    let selectedPcId = 'PC-04';
+    let denahFilter = 'all';
+    let denahSearch = '';
+    let techFilter = 'aktif';
+    let monitorTestMode = 'solid';
+    let solidColorIdx = 0;
+    let p3kChecked = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.pcs) && Array.isArray(parsed.tickets)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // Fallback ke data awal jika localStorage bermasalah
+      }
+      const fresh = buildInitialData();
+      saveState(fresh);
+      return fresh;
+    }
+
+    function saveState(data = state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Abaikan jika kuota penuh
+      }
+    }
+
+    function nowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATION
+    ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colorMap = {
+        info: 'bg-ink text-white border-ink',
+        success: 'bg-[#15803D] text-white border-[#15803D]',
+        error: 'bg-swiss text-white border-swiss'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${colorMap[type] || colorMap.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================================
+       NAVIGASI TAB & HASH URL (#pc=PC-XX)
+    ========================================================================= */
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `tab-${tabName}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-swiss', isActive);
+        btn.classList.toggle('text-ink', isActive);
+        btn.classList.toggle('font-semibold', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-muted', !isActive);
+      });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleUrlHash() {
+      const hash = window.location.hash || '';
+      const match = hash.match(/pc=(PC-\d{2})/i);
+      if (match) {
+        const pcCode = match[1].toUpperCase();
+        if (state.pcs.some(p => p.id === pcCode)) {
+          document.getElementById('lapor-pc-id').value = pcCode;
+          document.getElementById('qr-sim-select').value = pcCode;
+          document.getElementById('lapor-pc-badge').textContent = pcCode;
+          document.getElementById('qr-scan-feedback').textContent = `Berhasil membaca QR URL (#pc=${pcCode}). Nomor unit otomatis terisi.`;
+          switchTab('lapor');
+        }
+      }
+    }
+
+    /* =========================================================================
+       RENDER 1: DENAH LAB INTERAKTIF
+    ========================================================================= */
+    function statusMeta(status) {
+      if (status === 'broken') {
+        return {
+          label: 'Mati / Rusak',
+          short: 'MATI',
+          bg: 'bg-[#FEF2F2]',
+          border: 'border-[#FECACA]',
+          text: 'text-[#DC2626]',
+          dot: 'bg-[#DC2626]'
+        };
+      }
+      if (status === 'warning') {
+        return {
+          label: 'Perlu Cek / Lag',
+          short: 'CEK',
+          bg: 'bg-[#FFFBEB]',
+          border: 'border-[#FDE68A]',
+          text: 'text-[#B45309]',
+          dot: 'bg-[#B45309]'
+        };
+      }
+      return {
+        label: 'Siap Pakai',
+        short: 'SIAP',
+        bg: 'bg-[#ECFDF5]',
+        border: 'border-[#BBF7D0]',
+        text: 'text-[#15803D]',
+        dot: 'bg-[#15803D]'
+      };
+    }
+
+    function renderDenah() {
+      const total = state.pcs.length;
+      const normal = state.pcs.filter(p => p.status === 'normal').length;
+      const warning = state.pcs.filter(p => p.status === 'warning').length;
+      const broken = state.pcs.filter(p => p.status === 'broken').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-normal').textContent = normal;
+      document.getElementById('stat-warning').textContent = warning;
+      document.getElementById('stat-broken').textContent = broken;
+
+      // Update gaya tombol filter
+      document.querySelectorAll('.denah-filter').forEach(btn => {
+        const active = btn.dataset.filter === denahFilter;
+        btn.className = `denah-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm rounded border transition-colors ${
+          active
+            ? 'bg-ink text-white border-ink font-semibold'
+            : 'bg-white text-muted border-line hover:border-ink hover:text-ink font-medium'
+        }`;
+      });
+
+      const grid = document.getElementById('denah-grid');
+      grid.innerHTML = '';
+
+      // 4 baris meja: tiap baris 2 unit kiri + lorong tengah + 3 unit kanan
+      for (let row = 1; row <= 4; row++) {
+        const rowPcs = state.pcs.filter(p => p.row === row);
+        const leftPcs = rowPcs.slice(0, 2);
+        const rightPcs = rowPcs.slice(2, 5);
+
+        const rowEl = document.createElement('div');
+        rowEl.className = 'space-y-1.5';
+
+        const label = document.createElement('div');
+        label.className = 'font-mono text-[11px] uppercase tracking-wider text-muted';
+        label.textContent = `Baris Meja 0${row}`;
+        rowEl.appendChild(label);
+
+        const layout = document.createElement('div');
+        layout.className = 'grid grid-cols-2 sm:grid-cols-11 gap-2 sm:gap-2.5 items-stretch';
+
+        // Sisi Kiri (2 unit)
+        leftPcs.forEach(pc => {
+          layout.appendChild(createPcCard(pc, 'sm:col-span-2'));
+        });
+
+        // Lorong Tengah (tampil di sm+)
+        const aisle = document.createElement('div');
+        aisle.className = 'hidden sm:flex sm:col-span-1 items-center justify-center border-x border-dashed border-line/80 bg-paper/50 rounded';
+        aisle.innerHTML = `<span class="font-mono text-[10px] text-muted tracking-widest uppercase [writing-mode:vertical-rl] rotate-180">Lorong</span>`;
+        layout.appendChild(aisle);
+
+        // Sisi Kanan (3 unit)
+        rightPcs.forEach(pc => {
+          layout.appendChild(createPcCard(pc, 'sm:col-span-2'));
+        });
+
+        rowEl.appendChild(layout);
+        grid.appendChild(rowEl);
+      }
+
+      renderPcDetail();
+    }
+
+    function createPcCard(pc, spanClass) {
+      const meta = statusMeta(pc.status);
+      const matchesFilter = denahFilter === 'all' || pc.status === denahFilter;
+      const matchesSearch = !denahSearch || pc.id.toLowerCase().includes(denahSearch.toLowerCase());
+      const dimmed = !(matchesFilter && matchesSearch);
+      const isSelected = selectedPcId === pc.id;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `${spanClass} min-h-[76px] p-3 rounded border text-left transition-all flex flex-col justify-between ${meta.bg} ${meta.border} ${
+        isSelected ? 'ring-2 ring-ink border-ink' : 'hover:border-ink'
+      } ${dimmed ? 'opacity-25' : 'opacity-100'}`;
+      btn.setAttribute('aria-label', `${pc.id}, status ${meta.label}`);
+
+      btn.innerHTML = `
+        <div class="flex items-center justify-between w-full gap-1">
+          <span class="font-mono font-bold text-sm text-ink tabular-nums">${pc.id}</span>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${meta.dot}"></span>
+        </div>
+        <div class="mt-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wide ${meta.text}">${meta.short}</span>
+        </div>
+      `;
+
+      btn.addEventListener('click', () => {
+        selectedPcId = pc.id;
+        renderDenah();
+        openPcPopup(pc.id);
+      });
+
+      return btn;
+    }
+
+
+    function openPcPopup(pcId) {
+      const pc = state.pcs.find(p => p.id === pcId);
+      if (!pc) return;
+      const meta = statusMeta(pc.status);
+      const pcTickets = state.tickets.filter(t => t.pcId === pc.id);
+      const latestTicket = pcTickets[0];
+      document.getElementById('pc-popup-content').innerHTML = `
+        <div class="flex items-start justify-between gap-3 border-b border-line pb-3">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Baris 0${pc.row} · Meja 0${pc.col}</p>
+            <h3 id="pc-popup-title" class="font-mono text-2xl font-bold text-ink">${pc.id}</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded border text-xs font-mono font-semibold ${meta.bg} ${meta.border} ${meta.text}">${meta.label}</span>
+        </div>
+        <div class="flex items-center gap-4 pt-1">
+          ${generateQrSvg(pc.id)}
+          <div class="space-y-2 min-w-0">
+            <p class="text-xs text-ink font-medium">Pindai QR untuk Lapor Gangguan, Tes Monitor, atau P3K PC Lag.</p>
+            <p class="font-mono text-[11px] text-muted break-all">URL: zikr444.github.io/labcare/#pc=${pc.id}</p>
+          </div>
+        </div>
+        <div class="space-y-3 text-xs pt-1">
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Spesifikasi Singkat</p>
+            <p class="text-ink font-medium">${escapeHtml(pc.specs)}</p>
+          </div>
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Catatan Perangkat</p>
+            <p class="text-ink leading-relaxed bg-paper p-2.5 rounded border border-line">${escapeHtml(pc.notes)}</p>
+          </div>
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Riwayat Tiket Terakhir (${pcTickets.length} Total)</p>
+            ${latestTicket ? `<p class="text-muted"><span class="font-bold text-ink">${latestTicket.id} · ${escapeHtml(latestTicket.categoryLabel)}</span> — ${escapeHtml(latestTicket.description)}</p>` : `<p class="text-muted italic">Belum ada riwayat gangguan tercatat.</p>`}
+          </div>
+        </div>`;
+      const popup = document.getElementById('pc-popup');
+      popup.classList.remove('hidden');
+      popup.classList.add('flex');
+      document.getElementById('btn-popup-lapor').onclick = () => {
+        closePcPopup();
+        prefillLapor(pc.id, null);
+        switchTab('lapor');
+      };
+      document.getElementById('btn-popup-close').onclick = closePcPopup;
+      popup.onclick = (e) => { if (e.target === popup) closePcPopup(); };
+    }
+
+    function closePcPopup() {
+      const popup = document.getElementById('pc-popup');
+      popup.classList.add('hidden');
+      popup.classList.remove('flex');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePcPopup();
+    });
+
+    function renderPcDetail() {
+      const emptyEl = document.getElementById('pc-detail-empty');
+      const contentEl = document.getElementById('pc-detail-content');
+      const pc = state.pcs.find(p => p.id === selectedPcId);
+
+      if (!pc) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      const meta = statusMeta(pc.status);
+      const pcTickets = state.tickets.filter(t => t.pcId === pc.id);
+      const latestTicket = pcTickets[0];
+
+      contentEl.innerHTML = `
+        <div class="flex items-start justify-between gap-3 border-b border-line pb-3">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Baris 0${pc.row} · Meja 0${pc.col}</p>
+            <h3 class="font-mono text-2xl font-bold text-ink">${pc.id}</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded border text-xs font-mono font-semibold ${meta.bg} ${meta.border} ${meta.text}">
+            ${meta.label}
+          </span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Spesifikasi Singkat</p>
+            <p class="text-ink font-medium">${escapeHtml(pc.specs)}</p>
+          </div>
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Catatan Perangkat</p>
+            <p class="text-ink leading-relaxed bg-paper p-2.5 rounded border border-line">${escapeHtml(pc.notes)}</p>
+          </div>
+          <div>
+            <p class="font-mono uppercase tracking-wider text-muted mb-1">Riwayat Tiket Terakhir (${pcTickets.length} Total)</p>
+            ${latestTicket ? `
+              <div class="p-2.5 rounded border border-line bg-white space-y-1">
+                <div class="flex items-center justify-between font-mono text-[11px]">
+                  <span class="font-bold text-ink">${latestTicket.id} · ${escapeHtml(latestTicket.categoryLabel)}</span>
+                  <span class="uppercase text-muted">${latestTicket.status}</span>
+                </div>
+                <p class="text-muted">${escapeHtml(latestTicket.description)}</p>
+                <p class="font-mono text-[10px] text-muted">${latestTicket.createdAt}</p>
+              </div>
+            ` : `<p class="text-muted italic">Belum ada riwayat gangguan tercatat.</p>`}
+          </div>
+        </div>
+
+        <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btn-detail-lapor" class="min-h-[44px] px-3 py-2 bg-swiss text-white text-xs font-semibold rounded hover:bg-[#B91C1C] transition-colors">
+            Lapor Masalah
+          </button>
+          <button type="button" id="btn-detail-qr" class="min-h-[44px] px-3 py-2 bg-white text-ink border border-line text-xs font-semibold rounded hover:border-ink transition-colors">
+            Lihat Stiker QR
+          </button>
+        </div>
+      `;
+
+      document.getElementById('btn-detail-lapor').addEventListener('click', () => {
+        prefillLapor(pc.id, null);
+        switchTab('lapor');
+      });
+
+      document.getElementById('btn-detail-qr').addEventListener('click', () => {
+        document.getElementById('qr-unit-filter').value = 'single';
+        document.getElementById('qr-specific-pc').value = pc.id;
+        switchTab('qr');
+      });
+    }
+
+    /* =========================================================================
+       RENDER 2: LAPOR CEPAT VIA QR
+    ========================================================================= */
+    function initSelectOptions() {
+      const selects = ['qr-sim-select', 'lapor-pc-id', 'p3k-pc-select', 'qr-specific-pc'];
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = state.pcs.map(p => `<option value="${p.id}">${p.id}</option>`).join('');
+      });
+
+      const auditPc = document.getElementById('audit-filter-pc');
+      auditPc.innerHTML = `<option value="all">Semua Unit PC</option>` +
+        state.pcs.map(p => `<option value="${p.id}">${p.id}</option>`).join('');
+    }
+
+    function renderLaporCategories(selectedCat = null) {
+      const grid = document.getElementById('lapor-category-grid');
+      const hiddenInput = document.getElementById('lapor-category-value');
+      if (selectedCat) hiddenInput.value = selectedCat;
+      const current = hiddenInput.value || 'mati';
+      hiddenInput.value = current;
+
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const active = cat.id === current;
+        return `
+          <button type="button" data-cat="${cat.id}" class="cat-choice min-h-[48px] px-3.5 py-2.5 text-left rounded border text-xs sm:text-sm transition-colors ${
+            active
+              ? 'bg-ink text-white border-ink font-semibold'
+              : 'bg-paper text-ink border-line hover:border-ink font-medium'
+          }">
+            ${escapeHtml(cat.label)}
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.cat-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderLaporCategories(btn.dataset.cat);
+        });
+      });
+    }
+
+    function prefillLapor(pcId, categoryId) {
+      if (pcId) {
+        document.getElementById('lapor-pc-id').value = pcId;
+        document.getElementById('qr-sim-select').value = pcId;
+        document.getElementById('lapor-pc-badge').textContent = pcId;
+      }
+      if (categoryId) {
+        renderLaporCategories(categoryId);
+      }
+    }
+
+    /* =========================================================================
+       RENDER 3: TES MONITOR MANDIRI
+    ========================================================================= */
+    function renderMonitorTest() {
+      document.querySelectorAll('.monitor-mode-btn').forEach(btn => {
+        const active = btn.dataset.test === monitorTestMode;
+        btn.className = `monitor-mode-btn min-h-[44px] p-3.5 text-left rounded border transition-colors ${
+          active ? 'bg-white border-swiss ring-1 ring-swiss' : 'bg-white border-line hover:border-ink'
+        }`;
+      });
+
+      const caption = document.getElementById('monitor-mode-caption');
+      const stage = document.getElementById('monitor-preview-stage');
+
+      if (monitorTestMode === 'solid') {
+        const current = SOLID_COLORS[solidColorIdx];
+        caption.textContent = `Mode A: Warna Solid — Aktif: ${current.name} (${current.hex}). Klik warna lain untuk mengecek dead pixel.`;
+        stage.innerHTML = `
+          <div class="space-y-4">
+            <div class="w-full h-56 sm:h-64 rounded border border-line flex items-end justify-between p-4" style="background-color: ${current.hex};">
+              <span class="font-mono text-xs px-2 py-1 rounded bg-white/90 text-ink border border-line">${current.name} · ${current.hex}</span>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+              ${SOLID_COLORS.map((c, idx) => `
+                <button type="button" data-cidx="${idx}" class="solid-pick min-h-[44px] rounded border flex flex-col items-center justify-center p-1.5 text-[11px] font-mono ${
+                  idx === solidColorIdx ? 'border-ink ring-2 ring-ink' : 'border-line'
+                }" style="background-color: ${c.hex}; color: ${['#FFFFFF','#FFFF00','#00FFFF','#00FF00'].includes(c.hex) ? '#111111' : '#FFFFFF'};">
+                  ${c.name.split(' ')[0]}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.solid-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            solidColorIdx = Number(btn.dataset.cidx);
+            renderMonitorTest();
+          });
+        });
+      } else if (monitorTestMode === 'grayscale') {
+        caption.textContent = 'Mode B: Gradasi Abu-abu 16 Tingkat — Pastikan setiap blok terlihat terpisah jelas tanpa menyatu (banding).';
+        const steps = Array.from({ length: 16 }, (_, i) => {
+          const val = Math.round((i / 15) * 255);
+          const hex = '#' + [val, val, val].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+          return { pct: Math.round((i / 15) * 100), hex, light: val > 130 };
+        });
+        stage.innerHTML = `
+          <div class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-16 border border-line rounded overflow-hidden h-64">
+            ${steps.map(s => `
+              <div class="flex flex-col items-center justify-between p-2 font-mono text-[10px]" style="background:${s.hex}; color:${s.light ? '#111111' : '#FFFFFF'};">
+                <span>${s.pct}%</span>
+                <span class="hidden sm:inline">${s.hex}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (monitorTestMode === 'sharpness') {
+        caption.textContent = 'Mode C: Pola Ketajaman & Mikro-Tipografi — Pastikan garis 1px dan teks 9px tidak berbayang atau buram.';
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="border border-line rounded p-4 space-y-3 bg-white">
+              <p class="font-mono text-xs uppercase text-muted">Garis 1px Horizontal &amp; Vertikal</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="h-28 border border-ink sharpness-lines-h"></div>
+                <div class="h-28 border border-ink sharpness-lines-v"></div>
+              </div>
+              <div class="h-24 border border-line sharpness-grid flex items-center justify-center">
+                <span class="bg-white px-2 py-1 border border-line font-mono text-xs">GRID 16×16 PX</span>
+              </div>
+            </div>
+            <div class="border border-line rounded p-4 space-y-2.5 bg-white">
+              <p class="font-mono text-xs uppercase text-muted">Uji Mikro-Tipografi (9px – 14px)</p>
+              <p style="font-size:9px; line-height:1.4;">[9px] The quick brown fox jumps over the lazy dog · 0123456789 · Polimedia Desain Grafis</p>
+              <p style="font-size:10px; line-height:1.4;">[10px] The quick brown fox jumps over the lazy dog · 0123456789 · Polimedia Desain Grafis</p>
+              <p style="font-size:11px; line-height:1.4;">[11px] The quick brown fox jumps over the lazy dog · 0123456789 · Polimedia Desain Grafis</p>
+              <p style="font-size:12px; line-height:1.4;">[12px] The quick brown fox jumps over the lazy dog · 0123456789 · Polimedia Desain Grafis</p>
+              <p style="font-size:14px; line-height:1.4; font-weight:600;">[14px] Uji ketajaman tepi huruf sans-serif &amp; angka tabular 1234567890</p>
+            </div>
+          </div>
+        `;
+      } else {
+        caption.textContent = 'Mode D: Referensi Warna Desain — Bandingkan saturasi sRGB layar dengan simulasi swatch cetak CMYK.';
+        const swatches = [
+          { name: 'Cyan Cetak', srgb: '#00AEEF', cmyk: 'C100 M0 Y0 K0' },
+          { name: 'Magenta Cetak', srgb: '#EC008C', cmyk: 'C0 M100 Y0 K0' },
+          { name: 'Kuning Cetak', srgb: '#FFF200', cmyk: 'C0 M0 Y100 K0' },
+          { name: 'Hitam Kaya', srgb: '#1A1A1A', cmyk: 'C40 M30 Y30 K100' },
+          { name: 'Merah Swiss', srgb: '#D92B2B', cmyk: 'C0 M92 Y90 K8' },
+          { name: 'Hijau Daun', srgb: '#15803D', cmyk: 'C85 M15 Y95 K5' },
+          { name: 'Kulit Netral', srgb: '#D9A077', cmyk: 'C12 M38 Y52 K0' },
+          { name: 'Abu Netral 50%', srgb: '#808080', cmyk: 'C0 M0 Y0 K50' }
+        ];
+        stage.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${swatches.map(sw => `
+              <div class="border border-line rounded overflow-hidden bg-white">
+                <div class="h-24 w-full" style="background-color: ${sw.srgb};"></div>
+                <div class="p-2.5">
+                  <p class="font-semibold text-xs text-ink">${sw.name}</p>
+                  <p class="font-mono text-[10px] text-muted mt-0.5">${sw.srgb} · ${sw.cmyk}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function openFullscreenTest() {
+      const overlay = document.getElementById('fullscreen-test-overlay');
+      const fsStage = document.getElementById('fs-stage');
+      const btnNext = document.getElementById('btn-fs-next');
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const renderFs = () => {
+        if (monitorTestMode === 'solid') {
+          const c = SOLID_COLORS[solidColorIdx];
+          btnNext.classList.remove('hidden');
+          fsStage.style.backgroundColor = c.hex;
+          fsStage.innerHTML = '';
+        } else {
+          btnNext.classList.add('hidden');
+          fsStage.style.backgroundColor = '#FFFFFF';
+          fsStage.innerHTML = `<div class="w-full h-full p-6 overflow-auto">${document.getElementById('monitor-preview-stage').innerHTML}</div>`;
+        }
+      };
+
+      renderFs();
+      btnNext.onclick = () => {
+        solidColorIdx = (solidColorIdx + 1) % SOLID_COLORS.length;
+        renderFs();
+        renderMonitorTest();
+      };
+
+      if (overlay.requestFullscreen) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function closeFullscreenTest() {
+      const overlay = document.getElementById('fullscreen-test-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /* =========================================================================
+       RENDER 4: PANDUAN P3K PC LAG
+    ========================================================================= */
+    function renderP3K() {
+      const list = document.getElementById('p3k-checklist');
+      list.innerHTML = P3K_STEPS.map((step, idx) => {
+        const checked = p3kChecked.has(step.id);
+        return `
+          <label class="py-4 flex items-start gap-3.5 cursor-pointer select-none">
+            <input type="checkbox" data-step="${step.id}" ${checked ? 'checked' : ''} class="mt-1 w-5 h-5 accent-[#111111] rounded shrink-0">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-muted">0${idx + 1}</span>
+                <span class="text-sm font-semibold ${checked ? 'line-through text-muted' : 'text-ink'}">${escapeHtml(step.title)}</span>
+              </div>
+              <p class="text-xs text-muted leading-relaxed">${escapeHtml(step.desc)}</p>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          if (cb.checked) p3kChecked.add(cb.dataset.step);
+          else p3kChecked.delete(cb.dataset.step);
+          renderP3K();
+        });
+      });
+
+      const pct = Math.round((p3kChecked.size / P3K_STEPS.length) * 100);
+      document.getElementById('p3k-progress-text').textContent = `${p3kChecked.size} / ${P3K_STEPS.length} Langkah (${pct}%)`;
+      document.getElementById('p3k-progress-bar').style.width = `${pct}%`;
+    }
+
+    /* =========================================================================
+       RENDER 5: SISTEM STIKER QR PER UNIT (QR SUNGGUHAN, MEMUAT URL PER UNIT)
+    ========================================================================= */
+    const QR_BASE_URL = 'https://zikr444.github.io/labcare/';
+    const QR_MATRIX = {"PC-01": ["111111101000111001100100101111111", "100000101001111000110000101000001", "101110101100011010011100001011101", "101110100001001010101010101011101", "101110101001100111000111001011101", "100000100101110110110000101000001", "111111101010101010101010101111111", "000000000000010110100001000000000", "100111111111101011101011010010111", "111001011010011101110101100011100", "110001100001010110001011101011101", "110001010011110010100110100100110", "001011110001010101000101101010001", "011110011001111001111000111101000", "111110110010111101011100001011000", "001010001010100010101010110100101", "011010100101001100001001011111000", "001111000001010101111010011010101", "000100100010001111111111011101101", "110101001010101010010011100011110", "011000100101011010110111010001010", "101011010001000001000101100010100", "101101110110100001111011100010011", "100110001000101101011011101010111", "110001100011101010000001111110010", "000000001011001111100100100010100", "111111101010000101011001101010100", "100000101110001101101111100011111", "101110101010011011010111111110001", "101110101100010010100010110101101", "101110100011010100010001010111111", "100000100111100000011011000111111", "111111101101101111110000100110000"], "PC-02": ["111111101000111001100100101111111", "100000101011111000110000101000001", "101110101100011010011100001011101", "101110100011001010101010101011101", "101110101001000111000111001011101", "100000100101110110110000101000001", "111111101010101010101010101111111", "000000000000110110100001000000000", "100111111111101011101011010010111", "111001011110011101110101100011100", "010000100111010110001011101011101", "000010010011110010100110100100110", "101010111111110101000101101010001", "010010011011111001111000111101000", "111110110010111101011100101011000", "001010000011100010101011110100101", "011010110101001100001001011111000", "001101000001000101111010011010101", "100111100010001111111111011101101", "100101001100101010010011100011110", "011000100011100010110111010001010", "101011000001001001000101100010100", "101001101111000001111011100010011", "100110001000101101011011101010111", "111001110010101010000001111110010", "000000001111011111100100100010100", "111111101110011101011001101010100", "100000101010001101101111100011111", "101110101100111011010111111110001", "101110101111011010100010110101101", "101110100011010100010001010111111", "100000100111000000011011000111111", "111111101100101111110000100110000"], "PC-03": ["111111100011100010111111101111111", "100000100011100100101100101000001", "101110101000001000001110001011101", "101110101111000100100100101011101", "101110101000101110001110001011101", "100000101011010001110111101000001", "111111101010101010101010101111111", "000000001101101010111101000000000", "101111100101111001111001001111100", "110111010000010011111011101101101", "011011101100011111000010100010100", "010100010010110101100001100011110", "000000100110001110011110110001010", "000110001100000101100100100001011", "101100101001001111001110011001010", "000100011101101100100101111010100", "010011101100000101000000010110001", "001000000110000010111101011101101", "111110111001001100100100000110110", "101011010100101110001111111111101", "001000110101011000100101000011000", "100100010110101111001011101100101", "100100101110101000110010101011010", "101101010110001010011100101101111", "100010101001110001011010111111001", "000000001011000011111000100010111", "111111100010000111001011101010110", "100000101100011011100001100011110", "101110101111001010011110111111000", "101110101010010101100101110010101", "101110101000001111001010001100100", "100000100011111100000111011011100", "111111101110111101100010110100010"], "PC-04": ["111111101100111001100100101111111", "100000101011111000110000101000001", "101110101000011010011100001011101", "101110100011001010101010101011101", "101110101001000111000111001011101", "100000100100110110110000101000001", "111111101010101010101010101111111", "000000000000110110100001000000000", "100111111110101011101011010010111", "111011011010011101110101100011100", "100010100101010110001011101011101", "010001010001110010100110100100110", "111010110011110101000101101010001", "010110000000111001111000111101000", "110110101010111101011100101011000", "001010000011000010101010010100101", "011010100101001100001001011111000", "001111000001000101111010011010101", "010110100110001111111111011101101", "100110001010100010010011100011110", "011101101001010010110111010001010", "101110000000100001000101100010100", "100101111110000001111011100010011", "101110011001101101011011101010111", "111001110010101010000001111110010", "000000001111001111100100100010100", "111111101100010101011001101010100", "100000101010010101101111100011111", "101110101000000011010111111110001", "101110101100010010100010110101101", "101110100010110100010001010111111", "100000100111000000011011000111111", "111111101101101111110000100110000"], "PC-05": ["111111100111100010111111101111111", "100000100011100100101100101000001", "101110101100001000001110001011101", "101110101111000100100100101011101", "101110101000101110001110001011101", "100000101010010001110111101000001", "111111101010101010101010101111111", "000000001101101010111101000000000", "101111100100111001111001001111100", "110101010100010011111011101101101", "101001101110011111000010100010100", "000111010000110101100001100011110", "010000101010001110011110110001010", "000010010111000101100100100001011", "100100110001001111001110011001010", "000100011101001100100100011010100", "010011111100000101000000010110001", "001010000110000010111101011101101", "001111111101001100100100000110110", "101000010010100110001111111111101", "001101111111101000100101000011000", "100001010111000111001011101100101", "101000111111101000110010101011010", "100101000111001010011100101101111", "100010101001110001011010111111001", "000000001011010011111000100010111", "111111100000001111001011101010110", "100000101100000011100001100011110", "101110101011110010011110111111000", "101110101001011101100101110010101", "101110101001101111001010001100100", "100000100011111100000111011011100", "111111101111111101100010110100010"], "PC-06": ["111111100111100010111111101111111", "100000100001100100101100101000001", "101110101100001000001110001011101", "101110101101000100100100101011101", "101110101000001110001110001011101", "100000101010010001110111101000001", "111111101010101010101010101111111", "000000001101001010111101000000000", "101111100100111001111001001111100", "110101010000010011111011101101101", "001000101000011111000010100010100", "110100010000110101100001100011110", "110001100100101110011110110001010", "001110010101000101100100100001011", "100100110001001111001110111001010", "000100010100001100100101011010100", "010011101100000101000000010110001", "001000000110010010111101011101101", "101100111101001100100100000110110", "111000010100100110001111111111101", "001101111001010000100101000011000", "100001000111001111001011101100101", "101100100110001000110010101011010", "100101000111001010011100101101111", "101010111000110001011010111111001", "000000001111000011111000100010111", "111111100100010111001011101010110", "100000101000000011100001100011110", "101110101101010010011110111111000", "101110101010010101100101110010101", "101110101001101111001010001100100", "100000100011011100000111011011100", "111111101110111101100010110100010"], "PC-07": ["111111100111100010111111101111111", "100000100101100100101100101000001", "101110101010001000001110001011101", "101110101111000100100100101011101", "101110101000101110001110001011101", "100000101011110001110111101000001", "111111101010101010101010101111111", "000000001100001010111101000000000", "101111100100111001111001001111100", "110101010000010011111011101101101", "001010101010011111000010100010100", "100101010110110101100001100011110", "000000100110001110011110110001010", "000110011110100101100100100001011", "100100111000101111001110011001010", "000100000100001100100101011010100", "010011111100000101000000010110001", "001010000110010010111101011101101", "101110111101010100100100000110110", "101010010000111110001111111111101", "001111111101111000100101000011000", "100000011110100111001011101100101", "101000101110101000110010101011010", "101001011110101010011100101101111", "101010111000110001011010111111001", "000000001111000011111000100010111", "111111100010011111001011101010110", "100000101000011011100001100011110", "101110101111101010011110111111000", "101110101000011101100101110010101", "101110101001101111001010001100100", "100000100011111100000111011011100", "111111101110111101100010110100010"], "PC-08": ["111111100111100010111111101111111", "100000100111100100101100101000001", "101110101110001000001110001011101", "101110101111100100100100101011101", "101110101010101110001110001011101", "100000101010110001110111101000001", "111111101010101010101010101111111", "000000001100101010111101000000000", "101111100100111001111001001111100", "010101010000010011111011101101101", "011000101000011111000010100010100", "110100010000110101100001100011110", "100000100100101110011110110001010", "001011001110000101100100100001011", "101000111000101111001110111001010", "000100011101001100100100111010100", "010011101101000101000001010110001", "101010000110000010111101011101101", "011111111011000100100100000110110", "111010010000111110001111111111101", "001100111011011000100101000011000", "101001011111001111001011101100101", "100000111110101000110010101011010", "100101010110001010011100101101111", "100010101001110001011010111111001", "000000001111000011111000100010111", "111111100110010111001011101010110", "100000101100011011100001100011110", "101110101111111010011110111111000", "101110101010011101100101110010101", "101110101000101111001010001100100", "100000100010011100000111011011100", "111111101111111101100010110100010"], "PC-09": ["111111100111100010111111101111111", "100000100011100100101100101000001", "101110101000001000001110001011101", "101110101101100100100100101011101", "101110101010001110001110001011101", "100000101011010001110111101000001", "111111101010101010101010101111111", "000000001101101010111101000000000", "101111100100111001111001001111100", "010101010000010011111011101101101", "011010101010011111000010100010100", "100101010110110101100001100011110", "010001100110001110011110110001010", "000011000101100101100100100001011", "101000110001001111001110011001010", "000100001101001100100100111010100", "010011111101000101000001010110001", "101000000110000010111101011101101", "011101111011011100100100000110110", "101000010100100110001111111111101", "001110111111110000100101000011000", "101000000110100111001011101100101", "100100110110001000110010101011010", "101001001111101010011100101101111", "100010101001110001011010111111001", "000000001111000011111000100010111", "111111100000011111001011101010110", "100000101100000011100001100011110", "101110101101000010011110111111000", "101110101000010101100101110010101", "101110101000101111001010001100100", "100000100010111100000111011011100", "111111101111111101100010110100010"], "PC-10": ["111111100011100010111111101111111", "100000100111100100101100101000001", "101110101100001000001110001011101", "101110101101000100100100101011101", "101110101011001110001110001011101", "100000101010010001110111101000001", "111111101010101010101010101111111", "000000001100101010111101000000000", "101111100100111001111001001111100", "110101010000010011111011101101101", "001010101110011111000010100010100", "010111010100110101100001100011110", "000110100010001110011110110001010", "010111011101100101100100100001011", "101100110001001111001110111001010", "001100001100001100100100111010100", "011011111100000101000000010110001", "001010000010000010111101011101101", "011101111101011100100100000110110", "101001010010110110001111111111101", "011111110101111000100101000011000", "110100000100001111001011101100101", "101100111110001000110010001011010", "101101000110101010011100101101111", "101010111001110001011010111111001", "000000001011000011111000100010111", "111111100110010111001011101010110", "100000101100001011100001100011110", "101110101001011010011110111111000", "101110101011110101100101110010101", "101110101001001111001010001100100", "100000100010111100000111011011100", "111111101110111101100010110100010"], "PC-11": ["111111101000111001100100101111111", "100000101111111000110000101000001", "101110101000011010011100001011101", "101110100001001010101010101011101", "101110101010100111000111001011101", "100000100100110110110000101000001", "111111101010101010101010101111111", "000000000001110110100001000000000", "100111111110101011101011010010111", "111011011110011101110101100011100", "000001100101010110001011101011101", "000001010101110010100110100100110", "101100111011110101000101101010001", "000011001010011001111000111101000", "111110101010111101011100001011000", "000010010010000010101010110100101", "010010100101001100001001011111000", "001111000101000101111010011010101", "000100100110011111111111011101101", "100111001010110010010011100011110", "001111100011000010110111010001010", "111011010011101001000101100010100", "100001111111100001111011000010011", "100110011000001101011011101010111", "110001100010101010000001111110010", "000000001111011111100100100010100", "111111101010001101011001101010100", "100000101010011101101111100011111", "101110101010101011010111111110001", "101110101110111010100010110101101", "101110100010010100010001010111111", "100000100110000000011011000111111", "111111101100101111110000100110000"], "PC-12": ["111111101000111001100100101111111", "100000101101111000110000101000001", "101110101000011010011100001011101", "101110100011001010101010101011101", "101110101010000111000111001011101", "100000100100110110110000101000001", "111111101010101010101010101111111", "000000000001010110100001000000000", "100111111110101011101011010010111", "111011011010011101110101100011100", "100000100011010110001011101011101", "110010010101110010100110100100110", "001101110101010101000101101010001", "001111001000011001111000111101000", "111110101010111101011100101011000", "000010011011000010101011110100101", "010010110101001100001001011111000", "001101000101010101111010011010101", "100111100110011111111111011101101", "110111001100110010010011100011110", "001111100101111010110111010001010", "111011000011100001000101100010100", "100101100110000001111011000010011", "100110011000001101011011101010111", "111001110011101010000001111110010", "000000001011001111100100100010100", "111111101110010101011001101010100", "100000101110011101101111100011111", "101110101100001011010111111110001", "101110101101110010100010110101101", "101110100010010100010001010111111", "100000100110100000011011000111111", "111111101101101111110000100110000"], "PC-13": ["111111101011100010111111101111111", "100000101000001001000001001000001", "101110100010111110111000101011101", "101110101111000100100100101011101", "101110100110000011100011101011101", "100000100100100111000001001000001", "111111101010101010101010101111111", "000000001001100111010000100000000", "101101110010001111001111101001011", "110101010100010011111011101101101", "000110100101110010101111001111001", "010010000010000011010111010101000", "100111101100101110011110110001010", "110110010010001000001001001100110", "011010100111111001111000101111100", "001100000101001100100101111010100", "110110100001101000101101111011100", "111110010100100100001011101011011", "111110111101011100100100000110110", "010100011001011011100010010010000", "101001100101110110010011110101110", "110100010100000111001011101100101", "000101101010000101011111100110111", "011011010000011100101010011011001", "100010101000110001011010111111001", "000000001010111110010101100011010", "111111101100111001111101101010000", "100000101000001011100001100011110", "101110100010010111110011111110101", "101110101110001011010011000100011", "101110101001001111001010001100100", "100000100111110001101010110110001", "111111101001001011010100000010100"], "PC-14": ["111111101100111001100100101111111", "100000101101111000110000101000001", "101110101100011010011100001011101", "101110100011001010101010101011101", "101110101010000111000111001011101", "100000100101110110110000101000001", "111111101010101010101010101111111", "000000000001010110100001000000000", "100111111111101011101011010010111", "111001011110011101110101100011100", "010010100001010110001011101011101", "100001010111110010100110100100110", "011101111001010101000101101010001", "001011010011011001111000111101000", "110110110010111101011100101011000", "000010011011100010101010010100101", "010010100101001100001001011111000", "001111000101010101111010011010101", "010110100010011111111111011101101", "110100001010111010010011100011110", "001010101111001010110111010001010", "111110000010001001000101100010100", "101001110111000001111011000010011", "101110001001001101011011101010111", "111001110011101010000001111110010", "000000001011011111100100100010100", "111111101100011101011001101010100", "100000101110000101101111100011111", "101110101000110011010111111110001", "101110101110111010100010110101101", "101110100011110100010001010111111", "100000100110100000011011000111111", "111111101100101111110000100110000"], "PC-15": ["111111101100111001100100101111111", "100000101001111000110000101000001", "101110101010011010011100001011101", "101110100001001010101010101011101", "101110101010100111000111001011101", "100000100100010110110000101000001", "111111101010101010101010101111111", "000000000000010110100001000000000", "100111111111101011101011010010111", "111001011110011101110101100011100", "010000100011010110001011101011101", "110000010001110010100110100100110", "101100111011110101000101101010001", "000011011000111001111000111101000", "110110111011011101011100001011000", "000010001011100010101010010100101", "010010110101001100001001011111000", "001101000101010101111010011010101", "010100100010000111111111011101101", "100110001110100010010011100011110", "001000101011100010110111010001010", "111111011011100001000101100010100", "101101111111100001111011000010011", "100010010000101101011011101010111", "111001110011101010000001111110010", "000000001011011111100100100010100", "111111101010010101011001101010100", "100000101110011101101111100011111", "101110101010001011010111111110001", "101110101100110010100010110101101", "101110100011110100010001010111111", "100000100110000000011011000111111", "111111101100101111110000100110000"], "PC-16": ["111111100111100010111111101111111", "100000100111100100101100101000001", "101110101000001000001110001011101", "101110101101000100100100101011101", "101110101011001110001110001011101", "100000101011010001110111101000001", "111111101010101010101010101111111", "000000001100101010111101000000000", "101111100101111001111001001111100", "110111010100010011111011101101101", "111000101100011111000010100010100", "000100010110110101100001100011110", "010110101110001110011110110001010", "010011000110100101100100100001011", "100100101001001111001110111001010", "001100001100101100100101011010100", "011011101100000101000000010110001", "001000000010000010111101011101101", "101100111001011100100100000110110", "101010010100111110001111111111101", "011010111111001000100101000011000", "110001000101100111001011101100101", "100000101111001000110010001011010", "100101010111101010011100101101111", "101010111001110001011010111111001", "000000001011010011111000100010111", "111111100100011111001011101010110", "100000101100010011100001100011110", "101110101101100010011110111111000", "101110101000111101100101110010101", "101110101000101111001010001100100", "100000100010111100000111011011100", "111111101111111101100010110100010"], "PC-17": ["111111100111100010111111101111111", "100000100011100100101100101000001", "101110101110001000001110001011101", "101110101111000100100100101011101", "101110101011101110001110001011101", "100000101010110001110111101000001", "111111101010101010101010101111111", "000000001101101010111101000000000", "101111100101111001111001001111100", "110111010100010011111011101101101", "111010101110011111000010100010100", "010101010000110101100001100011110", "100111101100101110011110110001010", "011011001101000101100100100001011", "100100100000101111001110011001010", "001100011100101100100101011010100", "011011111100000101000000010110001", "001010000010000010111101011101101", "101110111001000100100100000110110", "111000010000100110001111111111101", "011000111011100000100101000011000", "110000011100001111001011101100101", "100100100111101000110010001011010", "101001001110001010011100101101111", "101010111001110001011010111111001", "000000001011010011111000100010111", "111111100010010111001011101010110", "100000101100001011100001100011110", "101110101111011010011110111111000", "101110101010110101100101110010101", "101110101000101111001010001100100", "100000100010011100000111011011100", "111111101111111101100010110100010"], "PC-18": ["111111100111100010111111101111111", "100000100001100100101100101000001", "101110101010001000001110001011101", "101110101111100100100100101011101", "101110101001101110001110001011101", "100000101011110001110111101000001", "111111101010101010101010101111111", "000000001101001010111101000000000", "101111100101111001111001001111100", "010111010100010011111011101101101", "101000101100011111000010100010100", "000100010110110101100001100011110", "000111101110001110011110110001010", "010110011101100101100100100001011", "101000100000101111001110111001010", "001100000101101100100100111010100", "011011101101000101000001010110001", "101010000010010010111101011101101", "011111111111010100100100000110110", "101000010000100110001111111111101", "011011111101000000100101000011000", "111001011101100111001011101100101", "101100110111101000110010001011010", "100101000110101010011100101101111", "100010101000110001011010111111001", "000000001011010011111000100010111", "111111100110011111001011101010110", "100000101000001011100001100011110", "101110101111001010011110111111000", "101110101000110101100101110010101", "101110101001101111001010001100100", "100000100011111100000111011011100", "111111101110111101100010110100010"], "PC-19": ["111111100111100010111111101111111", "100000100101100100101100101000001", "101110101100001000001110001011101", "101110101101100100100100101011101", "101110101001001110001110001011101", "100000101010010001110111101000001", "111111101010101010101010101111111", "000000001100001010111101000000000", "101111100101111001111001001111100", "010111010100010011111011101101101", "101010101110011111000010100010100", "010101010000110101100001100011110", "110110101100101110011110110001010", "011110010110000101100100100001011", "101000101001001111001110011001010", "001100010101101100100100111010100", "011011111101000101000001010110001", "101000000010010010111101011101101", "011101111111001100100100000110110", "111010010100111110001111111111101", "011001111001101000100101000011000", "111000000100001111001011101100101", "101000111111001000110010001011010", "101001011111001010011100101101111", "100010101000110001011010111111001", "000000001011010011111000100010111", "111111100000010111001011101010110", "100000101000010011100001100011110", "101110101101110010011110111111000", "101110101010111101100101110010101", "101110101001101111001010001100100", "100000100011011100000111011011100", "111111101110111101100010110100010"], "PC-20": ["111111101100111001100100101111111", "100000101111111000110000101000001", "101110101000011010011100001011101", "101110100111101010101010101011101", "101110101001000111000111001011101", "100000100101010110110000101000001", "111111101010101010101010101111111", "000000000001110110100001000000000", "100111111110101011101011010010111", "011001011010011101110101100011100", "000011100101010110001011101011101", "110001010101110010100110100100110", "001100110101110101000101101010001", "011111001001111001111000111101000", "111010110010011101011100101011000", "001110000010100010101010110100101", "011010100100001100001001011111000", "001101000001010101111010011010101", "100110100000001111111111011101101", "000100001100110010010011100011110", "111011100101000010110111010001010", "100010001010000001000101100010100", "101101111110000001111011100010011", "100010001001001101011010101010111", "110001100010101010000001111110010", "000000001011011111100100100010100", "111111101100001101011001101010100", "100000101010000101101111100011111", "101110101110010011010111111110001", "101110101101110010100010110101101", "101110100011010100010001010111111", "100000100111100000011011000111111", "111111101100101111110000100110000"]};
+    function generateQrSvg(pcId) {
+      const rows = QR_MATRIX[pcId];
+      const size = rows.length;
+      const cell = 6;
+      const margin = 12;
+      const totalPx = size * cell + margin * 2;
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (rows[r][c] === '1') {
+            rects += `<rect x="${margin + c * cell}" y="${margin + r * cell}" width="${cell}" height="${cell}" fill="#111111"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 ${totalPx} ${totalPx}" class="w-32 h-32 sm:w-36 sm:h-36 bg-white border border-line rounded shrink-0" role="img" aria-label="Kode QR untuk ${pcId}">${rects}</svg>`;
+    }
+
+    function renderQrStickers() {
+      const mode = document.getElementById('qr-unit-filter').value;
+      const specSelect = document.getElementById('qr-specific-pc');
+      specSelect.classList.toggle('hidden', mode === 'all');
+
+      const list = mode === 'all'
+        ? state.pcs
+        : state.pcs.filter(p => p.id === specSelect.value);
+
+      const area = document.getElementById('qr-print-area');
+      area.innerHTML = list.map(pc => `
+        <div class="sticker-card bg-white border-2 border-ink rounded p-5 flex items-center justify-between gap-4">
+          <div class="space-y-2 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 bg-swiss inline-block"></span>
+              <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">LAB DESAIN GRAFIS · POLIMEDIA MEDAN</span>
+            </div>
+            <div class="font-mono text-4xl font-bold tracking-tight text-ink tabular-nums">${pc.id}</div>
+            <p class="text-xs text-ink font-medium">Pindai QR untuk Lapor Gangguan, Tes Monitor, atau P3K PC Lag.</p>
+            <p class="font-mono text-[11px] text-muted">URL: zikr444.github.io/labcare/#pc=${pc.id}</p>
+          </div>
+          ${generateQrSvg(pc.id)}
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       RENDER 6: MODE TEKNISI
+    ========================================================================= */
+    function renderTeknisi() {
+      const activeCount = state.tickets.filter(t => t.status !== 'selesai').length;
+      document.getElementById('badge-teknisi').textContent = activeCount;
+
+      document.querySelectorAll('.tech-filter').forEach(btn => {
+        const active = btn.dataset.tfilter === techFilter;
+        btn.className = `tech-filter min-h-[44px] px-3.5 py-2 text-xs sm:text-sm rounded border transition-colors ${
+          active
+            ? 'bg-ink text-white border-ink font-semibold'
+            : 'bg-white text-muted border-line hover:border-ink hover:text-ink font-medium'
+        }`;
+      });
+
+      let filtered = [...state.tickets];
+      if (techFilter === 'aktif') filtered = filtered.filter(t => t.status !== 'selesai');
+      else filtered = filtered.filter(t => t.status === techFilter);
+
+      // Urutkan berdasarkan prioritas (1 = Mati Total tertinggi), lalu waktu terbaru
+      filtered.sort((a, b) => a.priority - b.priority || b.id.localeCompare(a.id));
+
+      const container = document.getElementById('teknisi-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-line rounded p-8 text-center text-sm text-muted">
+            Tidak ada tiket pada kategori filter ini.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const prioBadge = t.priority === 1
+          ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]'
+          : t.priority === 2
+            ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+            : 'bg-paper text-ink border-line';
+
+        const statusBadge = t.status === 'selesai'
+          ? 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]'
+          : t.status === 'diproses'
+            ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+            : 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]';
+
+        return `
+          <article class="bg-white border border-line rounded p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-bold text-base text-ink">${t.pcId}</span>
+                  <span class="font-mono text-xs text-muted">${t.id}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded border ${prioBadge}">${escapeHtml(t.categoryLabel)}</span>
+                </div>
+                <p class="text-sm text-ink">${escapeHtml(t.description)}</p>
+                <p class="font-mono text-[11px] text-muted">Pelapor: ${escapeHtml(t.reporter || 'Anonim')} · Masuk: ${t.createdAt}</p>
+              </div>
+              <span class="px-2.5 py-1 text-xs font-mono font-semibold uppercase rounded border ${statusBadge}">${t.status}</span>
+            </div>
+
+            ${t.status !== 'selesai' ? `
+              <div class="pt-3 border-t border-line flex flex-col md:flex-row md:items-center gap-3">
+                <input type="text" data-note-for="${t.id}" value="${escapeHtml(t.serviceNote || '')}" placeholder="Catat tindakan servis (mis. ganti kabel HDMI / bersihkan RAM)..." class="flex-1 min-h-[44px] px-3 py-2 text-xs sm:text-sm bg-paper border border-line rounded text-ink">
+                <div class="flex items-center gap-2 shrink-0">
+                  ${t.status === 'baru' ? `
+                    <button type="button" data-action="process" data-tid="${t.id}" class="tech-action min-h-[44px] px-3.5 py-2 bg-white border border-ink text-ink text-xs font-semibold rounded hover:bg-paper transition-colors">
+                      Sedang Diperbaiki
+                    </button>
+                  ` : ''}
+                  <button type="button" data-action="resolve" data-tid="${t.id}" class="tech-action min-h-[44px] px-3.5 py-2 bg-[#15803D] text-white text-xs font-semibold rounded hover:bg-[#166534] transition-colors">
+                    Tandai Selesai (Normal)
+                  </button>
+                </div>
+              </div>
+            ` : `
+              <div class="pt-3 border-t border-line text-xs text-muted">
+                <span class="font-mono uppercase text-ink font-semibold">Tindakan Servis:</span> ${escapeHtml(t.serviceNote || 'Selesai diperbaiki.')} (${t.updatedAt})
+              </div>
+            `}
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.tech-action').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.tid;
+          const action = btn.dataset.action;
+          const noteInput = container.querySelector(`input[data-note-for="${tid}"]`);
+          const note = noteInput ? noteInput.value.trim() : '';
+          updateTicketStatus(tid, action === 'resolve' ? 'selesai' : 'diproses', note);
+        });
+      });
+    }
+
+    function updateTicketStatus(ticketId, newStatus, serviceNote) {
+      const ticket = state.tickets.find(t => t.id === ticketId);
+      if (!ticket) return;
+
+      ticket.status = newStatus;
+      ticket.updatedAt = nowTimestamp();
+      if (serviceNote) ticket.serviceNote = serviceNote;
+
+      // Sinkronkan status PC di Denah Lab
+      const pc = state.pcs.find(p => p.id === ticket.pcId);
+      if (pc) {
+        if (newStatus === 'selesai') {
+          const otherActive = state.tickets.filter(t => t.pcId === pc.id && t.status !== 'selesai');
+          if (otherActive.length === 0) {
+            pc.status = 'normal';
+            pc.issueType = null;
+            pc.notes = serviceNote ? `Terakhir diservis: ${serviceNote}` : 'Siap digunakan setelah perbaikan.';
+          }
+        } else if (newStatus === 'diproses') {
+          pc.notes = serviceNote ? `Sedang ditangani teknisi: ${serviceNote}` : 'Sedang dalam penanganan teknisi.';
+        }
+      }
+
+      saveState();
+      renderAll();
+      showToast(
+        newStatus === 'selesai'
+          ? `${ticket.pcId} ditandai selesai dan kembali Siap Pakai di Denah Lab.`
+          : `Tiket ${ticket.id} (${ticket.pcId}) diubah ke Sedang Diperbaiki.`,
+        'success'
+      );
+    }
+
+    /* =========================================================================
+       RENDER 7: RIWAYAT & AUDIT PERANGKAT + EKSPOR CSV
+    ========================================================================= */
+    function renderAudit() {
+      // Hitung frekuensi gangguan per PC
+      const counts = {};
+      state.tickets.forEach(t => {
+        counts[t.pcId] = (counts[t.pcId] || 0) + 1;
+      });
+      const sortedTop = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 6);
+      const maxCount = sortedTop.length > 0 ? sortedTop[0][1] : 1;
+
+      const chartEl = document.getElementById('audit-bar-chart');
+      chartEl.innerHTML = sortedTop.map(([pcId, count]) => {
+        const pct = Math.round((count / maxCount) * 100);
+        return `
+          <div class="grid grid-cols-12 items-center gap-3 text-xs">
+            <span class="col-span-3 sm:col-span-2 font-mono font-bold text-ink">${pcId}</span>
+            <div class="col-span-7 sm:col-span-8 h-6 bg-paper border border-line rounded overflow-hidden">
+              <div class="h-full bg-ink transition-all" style="width: ${pct}%;"></div>
+            </div>
+            <span class="col-span-2 text-right font-mono font-semibold text-ink tabular-nums">${count} tiket</span>
+          </div>
+        `;
+      }).join('') || `<p class="text-xs text-muted">Belum ada data gangguan.</p>`;
+
+      // Tabel Log
+      const filterPc = document.getElementById('audit-filter-pc').value;
+      const filterStatus = document.getElementById('audit-filter-status').value;
+
+      const rows = state.tickets.filter(t => {
+        const okPc = filterPc === 'all' || t.pcId === filterPc;
+        const okSt = filterStatus === 'all' || t.status === filterStatus;
+        return okPc && okSt;
+      });
+
+      const tbody = document.getElementById('audit-table-body');
+      tbody.innerHTML = rows.map(t => {
+        const stColor = t.status === 'selesai'
+          ? 'text-[#15803D] bg-[#ECFDF5] border-[#BBF7D0]'
+          : t.status === 'diproses'
+            ? 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]'
+            : 'text-[#DC2626] bg-[#FEF2F2] border-[#FECACA]';
+        return `
+          <tr class="hover:bg-paper/60">
+            <td class="py-3 px-4 font-mono text-xs font-semibold text-ink whitespace-nowrap">${t.id}</td>
+            <td class="py-3 px-4 font-mono text-xs font-bold text-ink whitespace-nowrap">${t.pcId}</td>
+            <td class="py-3 px-4 text-xs text-ink whitespace-nowrap">${escapeHtml(t.categoryLabel)}</td>
+            <td class="py-3 px-4 text-xs text-muted">
+              <p class="text-ink">${escapeHtml(t.description)}</p>
+              ${t.serviceNote ? `<p class="mt-0.5 text-[11px] font-mono text-[#15803D]">Servis: ${escapeHtml(t.serviceNote)}</p>` : ''}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase rounded border ${stColor}">${t.status}</span>
+            </td>
+            <td class="py-3 px-4 font-mono text-[11px] text-muted whitespace-nowrap">${t.createdAt}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-xs text-muted">Tidak ada data riwayat yang cocok.</td></tr>`;
+    }
+
+    function exportAuditCsv() {
+      const headers = ['ID Tiket', 'Unit PC', 'Kategori', 'Keterangan', 'Pelapor', 'Status', 'Tindakan Servis', 'Waktu Masuk', 'Waktu Update'];
+      const escCsv = val => `"${String(val || '').replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(','),
+        ...state.tickets.map(t => [
+          t.id, t.pcId, t.categoryLabel, t.description, t.reporter, t.status, t.serviceNote, t.createdAt, t.updatedAt
+        ].map(escCsv).join(','))
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'audit_labcare_polimedia.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File laporan audit_labcare_polimedia.csv berhasil diunduh.', 'success');
+    }
+
+    /* =========================================================================
+       GENERATOR PAKET ZIP CLIENT-SIDE (TANPA DEPENDENSI EKSTERNAL)
+    ========================================================================= */
+    function computeCrc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (let j = 0; j < 8; j++) {
+          crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+        }
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      files.forEach(file => {
+        const nameBytes = encoder.encode(file.name);
+        const dataBytes = encoder.encode(file.content);
+        const crc = computeCrc32(dataBytes);
+
+        // Local File Header (30 byte + nama file)
+        const lh = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x5996, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(lh, 30).set(nameBytes);
+        localParts.push(new Uint8Array(lh), dataBytes);
+
+        // Central Directory Header (46 byte + nama file)
+        const ch = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x5996, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(ch, 46).set(nameBytes);
+        centralParts.push(new Uint8Array(ch));
+
+        offset += 30 + nameBytes.length + dataBytes.length;
+      });
+
+      const cdSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
+
+    function getCleanProjectHtml() {
+      const clone = document.documentElement.cloneNode(true);
+
+      // Hapus style & script suntikan runtime (Tailwind CDN / host preview)
+      clone.querySelectorAll('style').forEach(el => {
+        if (el.id !== 'labcare-custom-style') el.remove();
+      });
+      clone.querySelectorAll('script').forEach(el => {
+        const isTailwind = (el.getAttribute('src') || '').includes('cdn.tailwindcss.com');
+        const isAppScript = el.id === 'labcare-tw-config' || el.id === 'labcare-main-script';
+        if (!isTailwind && !isAppScript) el.remove();
+      });
+
+      // Bersihkan kontainer dinamis agar hasil HTML bersih saat dibuka ulang
+      const clearIds = [
+        'denah-grid', 'pc-detail-content', 'qr-sim-select', 'lapor-pc-id',
+        'lapor-category-grid', 'monitor-preview-stage', 'p3k-checklist',
+        'p3k-pc-select', 'qr-specific-pc', 'qr-print-area', 'teknisi-list',
+        'audit-bar-chart', 'audit-table-body', 'toast-container'
+      ];
+      clearIds.forEach(id => {
+        const node = clone.querySelector('#' + id);
+        if (node) node.innerHTML = '';
+      });
+
+      const auditPc = clone.querySelector('#audit-filter-pc');
+      if (auditPc) auditPc.innerHTML = '<option value="all">Semua Unit PC</option>';
+
+      const detailEmpty = clone.querySelector('#pc-detail-empty');
+      const detailContent = clone.querySelector('#pc-detail-content');
+      if (detailEmpty) detailEmpty.classList.remove('hidden');
+      if (detailContent) detailContent.classList.add('hidden');
+
+      clone.querySelectorAll('.tab-panel').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== 'tab-denah');
+      });
+
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    function downloadProjectZip() {
+      try {
+        const htmlContent = getCleanProjectHtml();
+        const readmeContent = [
+          'LABCARE — Prototipe Pemantauan & Pelaporan Lab Desain Grafis',
+          '==============================================================',
+          '',
+          'Cara Menjalankan:',
+          '1. Ekstrak file ZIP ini.',
+          '2. Klik dua kali file "index.html" untuk membukanya langsung di browser (Chrome/Edge/Safari).',
+          '3. Atau unggah folder/file ini ke layanan hosting statis seperti Netlify Drop, Vercel, atau GitHub Pages.',
+          '',
+          'Fitur yang tersedia (tersimpan otomatis di localStorage browser):',
+          '- 1. Denah Lab Interaktif (PC-01 s.d. PC-20)',
+          '- 2. Lapor Cepat via QR (mendukung URL #pc=PC-XX)',
+          '- 3. Tes Monitor Mandiri + Layar Penuh',
+          '- 4. Panduan P3K PC Lag',
+          '- 5. Sistem Stiker QR per Unit (siap cetak)',
+          '- 6. Mode Teknisi (prioritas & update status)',
+          '- 7. Riwayat & Audit Perangkat + Ekspor CSV'
+        ].join('\n');
+
+        const zipBlob = buildZipBlob([
+          { name: 'index.html', content: htmlContent },
+          { name: 'README.txt', content: readmeContent }
+        ]);
+
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'LabCare_Project.zip';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Paket LabCare_Project.zip berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast('Gagal membuat file ZIP di browser ini.', 'error');
+      }
+    }
+
+    /* =========================================================================
+       RENDER GLOBAL & EVENT LISTENERS
+    ========================================================================= */
+    function renderAll() {
+      renderDenah();
+      renderMonitorTest();
+      renderP3K();
+      renderQrStickers();
+      renderTeknisi();
+      renderAudit();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSelectOptions();
+      renderLaporCategories('mati');
+
+      // Navigasi tab
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-quick-report-header').addEventListener('click', () => {
+        switchTab('lapor');
+      });
+
+      // Filter & search Denah
+      document.querySelectorAll('.denah-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          denahFilter = btn.dataset.filter;
+          renderDenah();
+        });
+      });
+
+      document.getElementById('denah-search').addEventListener('input', e => {
+        denahSearch = e.target.value.trim();
+        renderDenah();
+      });
+
+      // Lapor Cepat & Simulasi QR
+      document.getElementById('lapor-pc-id').addEventListener('change', e => {
+        document.getElementById('lapor-pc-badge').textContent = e.target.value;
+      });
+
+      document.getElementById('btn-sim-scan').addEventListener('click', () => {
+        const pcCode = document.getElementById('qr-sim-select').value;
+        window.location.hash = `pc=${pcCode}`;
+        prefillLapor(pcCode, null);
+        document.getElementById('qr-scan-feedback').textContent = `QR Terpindai: #pc=${pcCode} — Nomor unit otomatis terisi di formulir.`;
+        showToast(`Stiker QR ${pcCode} berhasil dipindai.`, 'info');
+      });
+
+      document.getElementById('form-lapor').addEventListener('submit', e => {
+        e.preventDefault();
+        const pcId = document.getElementById('lapor-pc-id').value;
+        const catId = document.getElementById('lapor-category-value').value;
+        const desc = document.getElementById('lapor-desc').value.trim();
+        const reporter = document.getElementById('lapor-reporter').value.trim() || 'Mahasiswa Lab';
+        const catObj = CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+
+        const newTicket = {
+          id: `TK-${state.nextTicketNum++}`,
+          pcId,
+          category: catObj.id,
+          categoryLabel: catObj.label,
+          priority: catObj.priority,
+          description: desc,
+          reporter,
+          status: 'baru',
+          createdAt: nowTimestamp(),
+          updatedAt: nowTimestamp(),
+          serviceNote: ''
+        };
+
+        state.tickets.unshift(newTicket);
+
+        // Update status PC di denah
+        const pc = state.pcs.find(p => p.id === pcId);
+        if (pc) {
+          pc.status = catObj.pcStatus;
+          pc.issueType = catObj.id;
+          pc.notes = desc;
+        }
+
+        saveState();
+        document.getElementById('lapor-desc').value = '';
+        selectedPcId = pcId;
+        showToast(`Laporan ${newTicket.id} untuk ${pcId} terkirim ke teknisi.`, 'success');
+        switchTab('denah');
+      });
+
+      // Tes Monitor
+      document.querySelectorAll('.monitor-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          monitorTestMode = btn.dataset.test;
+          renderMonitorTest();
+        });
+      });
+
+      document.getElementById('btn-open-fullscreen').addEventListener('click', openFullscreenTest);
+      document.getElementById('btn-fs-close').addEventListener('click', closeFullscreenTest);
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeFullscreenTest();
+      });
+
+      document.getElementById('btn-report-monitor').addEventListener('click', () => {
+        prefillLapor(selectedPcId || 'PC-07', 'monitor');
+        switchTab('lapor');
+        showToast('Kategori Monitor Buram / Warna Meleset terpilih otomatis.', 'info');
+      });
+
+      // P3K PC Lag
+      document.getElementById('btn-p3k-normal').addEventListener('click', () => {
+        const pcId = document.getElementById('p3k-pc-select').value;
+        p3kChecked.clear();
+        renderP3K();
+        showToast(`Bagus! ${pcId} kembali normal. Selamat melanjutkan praktik desain.`, 'success');
+      });
+
+      document.getElementById('btn-p3k-report').addEventListener('click', () => {
+        const pcId = document.getElementById('p3k-pc-select').value;
+        prefillLapor(pcId, 'lag_desain');
+        document.getElementById('lapor-desc').value = 'Sudah mencoba panduan P3K PC Lag namun komputer masih lambat.';
+        switchTab('lapor');
+      });
+
+      // Stiker QR
+      document.getElementById('qr-unit-filter').addEventListener('change', renderQrStickers);
+      document.getElementById('qr-specific-pc').addEventListener('change', renderQrStickers);
+      document.getElementById('btn-print-qr').addEventListener('click', () => window.print());
+
+      // Mode Teknisi
+      document.querySelectorAll('.tech-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          techFilter = btn.dataset.tfilter;
+          renderTeknisi();
+        });
+      });
+
+      // Audit & CSV
+      document.getElementById('audit-filter-pc').addEventListener('change', renderAudit);
+      document.getElementById('audit-filter-status').addEventListener('change', renderAudit);
+      document.getElementById('btn-export-csv').addEventListener('click', exportAuditCsv);
+      document.getElementById('btn-download-zip').addEventListener('click', downloadProjectZip);
+
+      // Modal Reset Data Demo
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        state = buildInitialData();
+        saveState();
+        selectedPcId = 'PC-04';
+        p3kChecked.clear();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderAll();
+        showToast('Data demo LabCare berhasil dikembalikan ke kondisi awal.', 'info');
+      });
+
+      window.addEventListener('hashchange', handleUrlHash);
+
+      // Inisialisasi tampilan awal
+      switchTab('denah');
+      handleUrlHash();
+    });
+  </script>
+</body>
+</html>
