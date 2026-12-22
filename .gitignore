@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+dist/
+data/
+.env*
+!.env.example
+*.sqlite*
+*.log
+.sites-runtime/
