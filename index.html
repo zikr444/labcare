@@ -2382,8 +2382,8 @@ function loginView() {
   const daftar = gateForm==='daftar';
   return `<div class="login"><div><h1>LabCare</h1><p>${daftar?'Buat akun dulu, lalu masuk ke portal pilihanmu.':'Masuk dulu untuk memakai LabCare. Belum punya akun? Daftar.'}</p></div>
     <div class="actions" role="tablist" aria-label="Pilih mode">
-      <button type="button" class="btn ${tek?'':'black'}" data-act="gateMode" data-id="mahasiswa">Mahasiswa</button>
-      <button type="button" class="btn ${tek?'black':''}" data-act="gateMode" data-id="teknisi">Teknisi</button>
+      <button type="button" class="btn ${tek?'':'black'}" data-act="gateMode" data-value="mahasiswa">Mahasiswa</button>
+      <button type="button" class="btn ${tek?'black':''}" data-act="gateMode" data-value="teknisi">Teknisi</button>
     </div>
     <form id="${daftar?'register':'login'}" class="panel sheet form">
     ${daftar?'<label>Nama<input name="name" autocomplete="name" required></label>':''}
