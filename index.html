@@ -2160,7 +2160,8 @@ function loadDemo() {
 }
 const ownKey = 'labcare.portal.myReports.v2';
 let records = demo ? loadDemo() : {tickets:[],mine:readLocal(ownKey,[])};
-let db, user, refreshTimer, toastTimer;
+let db, user, account, authReady = demo, refreshTimer, toastTimer;
+let gateMode = 'mahasiswa', gateForm = 'masuk', pendingRoute = '';
 let busy = false, revision = 0, ready = demo, problem = '', lastRefresh = '';
 let tab = '', technician = false, selected = 'PC-04';
 let filter = 'all', search = '', ticketFilter='aktif', ticketSearch='', priority='all';
@@ -2211,6 +2212,15 @@ function routePage() {
   const pc=pcs.find(p=>hash.toUpperCase()==='PC='+p.id);
   const staffPage=portal.teknisi.some(([id])=>id===hash);
   technician = hash==='teknisi' || staffPage;
+  if(!demo && authReady && !account) {
+    if(hash && hash!=='masuk') pendingRoute=hash;
+    technician = gateMode==='teknisi';
+    tab='masuk';
+    document.body.classList.toggle('staff',technician);
+    render();
+    window.scrollTo(0,0);
+    return;
+  }
   if (pc) {
     selected=pc.id;
     draft.pcId=pc.id;
@@ -2234,7 +2244,7 @@ function header() {
   const role=technician?'teknisi':'mahasiswa';
   const links=tab==='masuk' ? [] : portal[role];
   const nav=links.map(([id,label,symbol])=>`<a href="#${id}" ${id===tab?'aria-current="page"':''}>${icon(symbol)}${label}${id==='antrean' && ready ? `<span class="count">${records.tickets.filter(t=>t.status!=='selesai').length}</span>`:''}</a>`).join('');
-  const change=technician ? `<a class="switch" href="#denah">${icon('user')}Mahasiswa</a>${user ? button('logout','Keluar','','outline'):''}` : `<a class="switch" href="#teknisi">${icon('tool')}Portal teknisi</a>`;
+  const change=tab==='masuk' ? '' : technician ? `<a class="switch" href="#denah">${icon('user')}Mahasiswa</a>${account ? button('logout','Keluar','','outline'):''}` : `<a class="switch" href="#teknisi">${icon('tool')}Portal teknisi</a>${account ? button('logout','Keluar','','outline'):''}`;
   $('header').innerHTML=`<div class="wrap top"><a href="#${technician?'teknisi':'denah'}" class="brand"><span class="mark">LC<i></i></span>LabCare${technician?'<small>Teknisi</small>':''}</a>${nav?`<nav aria-label="Menu ${role}">${nav}</nav>`:''}<div class="links">${change}</div></div>`;
   $('footer').innerHTML=`<span>Polimedia PSDKU Medan · Desain Grafis</span>
     <div class="actions">${demo?'Demo lokal':ready?'Terhubung ke Supabase':'Supabase'} <a href="${modeLink(!demo,technician?'teknisi':'denah')}">${demo?'Gunakan data lab':'Buka demo lokal'}</a>
@@ -2368,11 +2378,22 @@ function myView() {
     <div class="stack">${matches.map(t=>trackingCard(t,records.mine.includes(t.id))).join('')||`<div class="panel empty">${ready?empty:'Menunggu data laporan.'}<div class="actions">${button('report','Lapor gangguan','plus','primary',selected)}</div></div>`}</div>`;
 }
 function loginView() {
-  return `<div class="login"><div><h1>Portal teknisi</h1><p>Masuk dengan akun teknisi lab untuk menangani laporan dan melihat riwayat servis.</p></div>
-    <form id="login" class="panel sheet form">
-    <label>Email teknisi<input type="email" name="email" autocomplete="username" required></label>
-    <label>Kata sandi<input type="password" name="password" autocomplete="current-password" required></label>
-    <p role="alert"></p><button class="btn black">Masuk</button><a class="btn" href="${modeLink(true,'teknisi')}">Coba demo teknisi</a></form></div>`;
+  const tek = gateMode==='teknisi';
+  const daftar = gateForm==='daftar';
+  return `<div class="login"><div><h1>LabCare</h1><p>${daftar?'Buat akun dulu, lalu masuk ke portal pilihanmu.':'Masuk dulu untuk memakai LabCare. Belum punya akun? Daftar.'}</p></div>
+    <div class="actions" role="tablist" aria-label="Pilih mode">
+      <button type="button" class="btn ${tek?'':'black'}" data-act="gateMode" data-id="mahasiswa">Mahasiswa</button>
+      <button type="button" class="btn ${tek?'black':''}" data-act="gateMode" data-id="teknisi">Teknisi</button>
+    </div>
+    <form id="${daftar?'register':'login'}" class="panel sheet form">
+    ${daftar?'<label>Nama<input name="name" autocomplete="name" required></label>':''}
+    <label>Email ${tek?'teknisi':'mahasiswa'}<input type="email" name="email" autocomplete="username" required></label>
+    <label>Kata sandi<input type="password" name="password" autocomplete="${daftar?'new-password':'current-password'}" required minlength="6"></label>
+    <p role="alert"></p>
+    <button class="btn black">${daftar?'Daftar dan masuk':'Masuk sebagai '+(tek?'teknisi':'mahasiswa')}</button>
+    <button type="button" class="btn" data-act="gateForm">${daftar?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</button>
+    ${tek?`<a class="btn" href="${modeLink(true,'teknisi')}">Coba demo teknisi</a>`:''}
+    </form></div>`;
 }
 function queueView() {
   const choices={aktif:'Aktif',baru:'Baru',diproses:'Diproses',selesai:'Selesai',semua:'Semua'};
@@ -2538,12 +2559,15 @@ function clearStaffFields() {
 }
 function sessionChanged(session) {
   const next=staffMember(session);
-  if(user?.id===next?.id) return;
+  const nextAccount=session?.user||null;
+  if(user?.id===next?.id && account?.id===nextAccount?.id && authReady) return;
   user=next;
+  account=nextAccount;
+  authReady=true;
   revision++;
   if(!user) clearStaffFields();
   else if(technician) {records.tickets=[];ready=false;}
-  if(technician) routePage();
+  routePage();
   setTimeout(()=>syncLab(),0);
 }
 async function connect() {
@@ -2559,8 +2583,10 @@ async function connect() {
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
     const {data}=await db.auth.getSession();
     user=staffMember(data.session);
+    account=data.session?.user||null;
+    authReady=true;
     db.auth.onAuthStateChange((event,session)=>sessionChanged(session));
-    if(technician) routePage();
+    routePage();
     clearInterval(refreshTimer);
     refreshTimer=setInterval(()=>{if(!document.hidden)syncLab()},30000);
     await syncLab();
@@ -2675,12 +2701,24 @@ async function service(data) {
 async function login(data) {
   if(!db)throw validation('Supabase belum terhubung. Periksa koneksi lalu coba lagi.');
   const {data:response,error}=await db.auth.signInWithPassword({email:data.get('email').trim(),password:data.get('password')});
-  if(error||!response.session)throw validation('Gagal masuk. Periksa email dan kata sandi teknisi.');
-  if(!staffMember(response.session)) {
+  if(error||!response.session)throw validation('Gagal masuk. Periksa email dan kata sandi, atau daftar dulu bila belum punya akun.');
+  if(gateMode==='teknisi' && !staffMember(response.session)) {
     await db.auth.signOut({scope:'local'});
-    throw validation('Akun ini belum memiliki peran teknisi. Hubungi pengelola lab.');
+    throw validation('Akun ini belum memiliki peran teknisi. Masuk sebagai mahasiswa, atau hubungi pengelola lab.');
   }
   sessionChanged(response.session);
+  navigate(pendingRoute || (gateMode==='teknisi'?'teknisi':'denah'));
+  pendingRoute='';
+}
+async function register(data) {
+  if(!db)throw validation('Supabase belum terhubung. Periksa koneksi lalu coba lagi.');
+  if(gateMode==='teknisi')throw validation('Akun teknisi dibuat pengelola lab, tidak bisa daftar sendiri. Masuk dengan akun teknisi yang diberikan.');
+  const {data:response,error}=await db.auth.signUp({email:data.get('email').trim(),password:data.get('password'),options:{data:{name:data.get('name').trim()}}});
+  if(error)throw validation('Gagal daftar: '+error.message);
+  if(!response.session)throw validation('Akun dibuat, tetapi email harus dikonfirmasi dulu. Periksa kotak masukmu, lalu masuk.');
+  sessionChanged(response.session);
+  navigate(pendingRoute || 'denah');
+  pendingRoute='';
 }
 document.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -2698,7 +2736,7 @@ document.addEventListener('submit',async e=>{
   if(submit) submit.disabled=true;
   let saved=false;
   try {
-    await ({report:submitReport,service,login})[form.id](data);
+    await ({report:submitReport,service,login,register})[form.id](data);
     saved=true;
   }catch(error) {
     setError(error.display?error.message:'Gagal menyimpan. Periksa koneksi dan izin penyimpanan browser.');
@@ -2716,6 +2754,8 @@ function report(id,kind='') {
   navigate('lapor');
 }
 const actions={
+  gateMode:id=>{gateMode=id;render();},
+  gateForm:()=>{gateForm=gateForm==='daftar'?'masuk':'daftar';render();},
   report:id=>report(id),
   filter:id=>{
     filter=id;
