@@ -161,7 +161,13 @@
         </div>
       </div>
 
-      <!-- NAVIGASI 7 FITUR -->
+      <!-- PEMILIH PERAN: tampilan mahasiswa dan teknisi terpisah -->
+      <div class="flex items-center gap-2 pt-3" role="tablist" aria-label="Pilih tampilan">
+        <span class="font-mono text-[11px] uppercase tracking-wider text-muted">Tampilan:</span>
+        <button type="button" id="mode-mahasiswa" class="min-h-[40px] px-4 py-2 text-xs font-semibold rounded border transition-colors">Mahasiswa</button>
+        <button type="button" id="mode-teknisi" class="min-h-[40px] px-4 py-2 text-xs font-semibold rounded border transition-colors">Teknisi</button>
+      </div>
+      <!-- NAVIGASI FITUR PER PERAN -->
       <nav aria-label="Navigasi Utama LabCare" class="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-line/70">
         <button type="button" data-tab="denah" class="nav-tab min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap inline-flex items-center gap-2 transition-colors">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
@@ -1043,6 +1049,33 @@
     /* =========================================================================
        NAVIGASI TAB & HASH URL (#pc=PC-XX)
     ========================================================================= */
+
+    /* Tampilan terpisah per peran */
+    const ROLE_TABS = {
+      mahasiswa: ['denah', 'lapor', 'monitor', 'p3k'],
+      teknisi: ['denah', 'qr', 'teknisi', 'audit']
+    };
+    let roleMode = localStorage.getItem('labcare_role') || 'mahasiswa';
+    function applyRoleMode() {
+      const allowed = ROLE_TABS[roleMode];
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('hidden', !allowed.includes(btn.dataset.tab));
+      });
+      const mBtn = document.getElementById('mode-mahasiswa');
+      const tBtn = document.getElementById('mode-teknisi');
+      mBtn.className = 'min-h-[40px] px-4 py-2 text-xs font-semibold rounded border transition-colors ' + (roleMode === 'mahasiswa' ? 'bg-ink text-white border-ink' : 'bg-white text-ink border-line hover:border-ink');
+      tBtn.className = 'min-h-[40px] px-4 py-2 text-xs font-semibold rounded border transition-colors ' + (roleMode === 'teknisi' ? 'bg-swiss text-white border-swiss' : 'bg-white text-ink border-line hover:border-ink');
+      document.getElementById('btn-download-zip').classList.toggle('hidden', roleMode !== 'teknisi');
+      document.getElementById('btn-reset-demo').classList.toggle('hidden', roleMode !== 'teknisi');
+      if (!allowed.includes(activeTab)) switchTab(roleMode === 'teknisi' ? 'teknisi' : 'denah');
+    }
+    function setRoleMode(mode) {
+      roleMode = mode;
+      localStorage.setItem('labcare_role', mode);
+      applyRoleMode();
+      if (mode === 'teknisi') switchTab('teknisi'); else switchTab('denah');
+    }
+
     function switchTab(tabName) {
       activeTab = tabName;
       document.querySelectorAll('.tab-panel').forEach(sec => {
@@ -2185,6 +2218,9 @@
 
       // Inisialisasi tampilan awal
       switchTab('denah');
+      document.getElementById('mode-mahasiswa').addEventListener('click', () => setRoleMode('mahasiswa'));
+      document.getElementById('mode-teknisi').addEventListener('click', () => setRoleMode('teknisi'));
+      applyRoleMode();
       handleUrlHash();
       initAuth();
       syncFromDb();
