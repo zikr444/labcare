@@ -2444,7 +2444,6 @@ function exportCsv() {
 function qrAddress(id) {
   const url=new URL(location.protocol==='file:'?'https://labcare-psi.vercel.app/':location.href);
   url.search='';
-  if(location.protocol!=='file:' && demo!==preview) url.searchParams.set('demo',demo?'1':'0');
   url.hash='pc='+id;
   return url.href;
 }
