@@ -35,9 +35,9 @@ export function Secret({ name = 'password', title = 'Kata sandi', fresh = false 
         <input
           name={name}
           type={show ? 'text' : 'password'}
-          placeholder={fresh ? 'Minimal 12 karakter' : 'Masukkan kata sandi'}
+          placeholder={fresh ? 'Minimal 5 karakter' : 'Masukkan kata sandi'}
           autoComplete={fresh ? 'new-password' : 'current-password'}
-          minLength={fresh ? 12 : 1}
+          minLength={fresh ? 5 : 1}
           maxLength={128}
           required
         />

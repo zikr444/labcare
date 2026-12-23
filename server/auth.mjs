@@ -36,8 +36,8 @@ async function digest(password, salt, params = SCRYPT_V2) {
 }
 export async function credentials(password) {
   check(
-    typeof password === 'string' && password.trim().length >= 12 && password.length <= 128,
-    'Gunakan 12–128 karakter untuk kata sandi.',
+    typeof password === 'string' && password.trim().length >= 5 && password.length <= 128,
+    'Gunakan 5–128 karakter untuk kata sandi.',
   )
   const salt = random()
   const key = await digest(password, salt, SCRYPT_V2)

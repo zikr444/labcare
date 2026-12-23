@@ -14,7 +14,7 @@ npm run dev
 
 Simpan ID, kata sandi acak dan kode pemulihan teknisi dari terminal secara pribadi. Perintah akun hanya diperlukan sekali per teknisi. Jangan membagikan layar terminal saat membuat akun. Setiap teknisi sebaiknya memakai akunnya sendiri.
 
-Buka [localhost:3000](http://localhost:3000). Untuk membuat akun mahasiswa, tekan **Daftar mahasiswa**. Gunakan ID unik dan kata sandi 12–128 karakter. Simpan kode pemulihan. Setelah masuk, peran akun menentukan portal yang muncul.
+Buka [localhost:3000](http://localhost:3000). Untuk membuat akun mahasiswa, tekan **Daftar mahasiswa**. Gunakan ID unik dan kata sandi 5–128 karakter. Simpan kode pemulihan. Setelah masuk, peran akun menentukan portal yang muncul.
 
 1. Sebagai mahasiswa, pilih komputer dan kirim laporan. Cek nomor tiket pada **Laporan saya**.
 2. Di jendela privat browser, masuk sebagai teknisi. Cari tiket, pilih **Tangani**, tulis tindakan dan simpan status.
