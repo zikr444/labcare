@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { handle } from '../server/service.mjs'
-import { createAccount, random } from '../server/auth.mjs'
+import { scryptSync } from 'node:crypto'
+import { handle, loadSessionDashboard } from '../server/service.mjs'
+import { createAccount, random, verify } from '../server/auth.mjs'
+import { openLab } from '../server/database.mjs'
 import { condition, csv } from '../components/domain.mjs'
 
 const site = 'https://labcare.example'
@@ -187,3 +189,60 @@ test('Status dengan dua gangguan dan sanitasi ekspor', () => {
     /"'=1\+1"/,
   )
 })
+test('Kompatibilitas hash scrypt lama, antrean login serentak, dan loader SSR', async (t) => {
+  const { db, call, student } = fixture(t)
+  const legacyPassword = 'sandi-lama-yang-aman-123'
+  const salt = random()
+  const legacyKey = scryptSync(legacyPassword, salt, 64, {
+    N: 32768,
+    r: 8,
+    p: 3,
+    maxmem: 64 * 1024 * 1024,
+  })
+  const legacyUser = { id: 99, password: salt + ':' + legacyKey.toString('hex') }
+  assert.equal(await verify(legacyUser, legacyPassword), true)
+  assert.equal(await verify(legacyUser, 'sandi-salah-123456'), false)
+
+  await call('register', student, '', 201)
+  // 5 login serentak harus berhasil lewat antrean tanpa 429
+  const results = await Promise.all(Array.from({ length: 5 }, () => call('login', student)))
+  assert.equal(results.length, 5)
+  const token = results[0].cookie.split('=')[1]
+  assert.equal(await loadSessionDashboard(db, ''), null)
+  const ssr = await loadSessionDashboard(db, token)
+  assert.equal(ssr.profile.username, student.username)
+})
+test('Pagination PostgREST >1000 baris dan deduplikasi query teknisi', async () => {
+  const calls = []
+  const fakeTickets = Array.from({ length: 1050 }, (_, i) => ({
+    id: i + 1,
+    pc: 'PC-01',
+    kind: 1,
+    description: 'Uji ' + i,
+    stage: i < 2 ? 0 : 2,
+    note: '',
+    created: 1000 + i,
+    updated: 1000 + i,
+    version: 0,
+    reporter: { name: 'Rani', username: 'mhs01' },
+    handler: null,
+  }))
+  const db = openLab({
+    url: 'https://demo.supabase.co',
+    key: 'secret-key',
+    async fetch(url, init) {
+      calls.push({ url, range: init.headers?.Range })
+      if (url.includes('/lc_tickets?')) {
+        const [start, end] = (init.headers?.Range || '0-999').split('-').map(Number)
+        return new Response(JSON.stringify(fakeTickets.slice(start, end + 1)), { status: 200 })
+      }
+      return new Response(JSON.stringify([]), { status: 200 })
+    },
+  })
+  const data = await db.dashboard({ id: 1, role: 'teknisi' })
+  assert.equal(data.tickets.length, 1050)
+  assert.equal(data.active.length, 1)
+  // Hanya 2 page untuk lc_tickets + 1 page untuk lc_events (tidak ada query ke-3)
+  assert.equal(calls.length, 3)
+})
+

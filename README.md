@@ -4,7 +4,7 @@ Portal pelaporan komputer Lab Desain Grafis. Proyek ini memakai Next.js 16, Reac
 
 ## Jalankan di laptop
 
-Gunakan Node.js 24.14 atau lebih baru dengan npm. Buat proyek Supabase, jalankan `supabase-schema.sql` sekali di SQL Editor, lalu salin `.env.example` menjadi `.env.local` dan isi `SUPABASE_URL` serta `SUPABASE_SERVICE_ROLE_KEY` (kunci rahasia server, jangan pernah diberi awalan `NEXT_PUBLIC_`). Ekstrak ZIP, buka terminal di folder yang memuat package.json, kemudian jalankan perintah berikut.
+Gunakan Node.js 22 atau lebih baru dengan npm. Buat proyek Supabase, jalankan `supabase-schema.sql` sekali di SQL Editor, lalu salin `.env.example` menjadi `.env.local` dan isi `SUPABASE_URL` serta `SUPABASE_SERVICE_ROLE_KEY` (kunci rahasia server, jangan pernah diberi awalan `NEXT_PUBLIC_`). Ekstrak ZIP, buka terminal di folder yang memuat package.json, kemudian jalankan perintah berikut.
 
 ```sh
 npm ci
@@ -50,7 +50,7 @@ API membatasi percobaan login dan pendaftaran, memeriksa origin, format JSON, uk
 
 ## Struktur
 
-- `app/page.jsx` memuat kedua portal dan alur tiket.
+- `app/page.jsx` memuat data sesi awal di server dan merender `components/LabCareClient.jsx` (kedua portal & alur tiket).
 - `app/api/lab/route.js` menerima permintaan POST.
 - `server/` berisi aturan akses, autentikasi dan klien Supabase (PostgREST).
 - `proxy.js` menerapkan kebijakan skrip untuk halaman utama.

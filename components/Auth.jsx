@@ -241,6 +241,10 @@ export function Auth({ request, busy, error, clear, code, onDone }) {
         </div>
         <img
           src="/studio.svg"
+          width={680}
+          height={564}
+          decoding="async"
+          fetchPriority="high"
           alt="Ilustrasi komputer retro tersenyum dengan stiker pertolongan, papan ketik dan secangkir kopi"
         />
         <div className="posterBase">

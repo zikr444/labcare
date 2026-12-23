@@ -1,14 +1,37 @@
 import { useState, useEffect, useRef } from 'react'
 import { units } from './domain.mjs'
 import { Printer, Maximize2, X } from 'lucide-react'
+let qrModulePromise
+const qrCache = new Map()
+
+function loadQR() {
+  qrModulePromise ??= import('qrcode').then((m) => m.default)
+  return qrModulePromise
+}
+
 export function QR({ pc }) {
-  const [src, set] = useState('')
-  const href = location.origin + '/#pc=' + pc
+  const [origin, setOrigin] = useState('')
+  const href = origin ? origin + '/#pc=' + pc : '/#pc=' + pc
+  const [src, set] = useState(() => (origin ? qrCache.get(origin + '/#pc=' + pc) || '' : ''))
+
   useEffect(() => {
+    setOrigin(window.location.origin)
+  }, [])
+
+  useEffect(() => {
+    if (!origin) return
+    const target = origin + '/#pc=' + pc
+    const cached = qrCache.get(target)
+    if (cached) {
+      set(cached)
+      return
+    }
     let live = true
-    import('qrcode')
-      .then((m) => m.default.toDataURL(href, { width: 440, margin: 3, errorCorrectionLevel: 'M' }))
-      .then((url) => {
+    loadQR()
+      .then((QRCode) => QRCode.toString(target, { type: 'svg', margin: 3, errorCorrectionLevel: 'M' }))
+      .then((svg) => {
+        const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+        qrCache.set(target, url)
         if (live) set(url)
       })
       .catch(() => {
@@ -17,11 +40,11 @@ export function QR({ pc }) {
     return () => {
       live = false
     }
-  }, [href])
+  }, [origin, pc])
   return (
     <div className="qr">
       {src && src !== 'failed' ? (
-        <img src={src} alt={'QR ' + pc} />
+        <img src={src} alt={'QR ' + pc} width={240} height={240} decoding="async" />
       ) : (
         <p>{src ? 'QR tidak tersedia' : 'Menyiapkan…'}</p>
       )}

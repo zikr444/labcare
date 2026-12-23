@@ -14,6 +14,9 @@ import {
 import { units, kinds } from '../components/domain.mjs'
 
 const lifetime = 8 * 3600
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000
+let lastCleanup = 0
+
 function send(payload, status = 200, cookie) {
   const headers = {
     'Cache-Control': 'private, no-store',
@@ -27,6 +30,12 @@ async function dashboard(db, viewer) {
   const { name, username, role } = viewer
   const { tickets, events, active } = await db.dashboard(viewer)
   return { profile: { name, username, role }, tickets, events, active }
+}
+export async function loadSessionDashboard(db, token) {
+  if (!token) return null
+  const viewer = await session(db, token)
+  if (!viewer) return null
+  return dashboard(db, viewer)
 }
 async function parse(request) {
   check(
@@ -100,15 +109,21 @@ export async function handle(db, request, site = process.env.LABCARE_ORIGIN) {
       return send({ ok: true }, 200, cookie(''))
     }
     if (['register', 'login', 'recover'].includes(action)) {
-      await db.cleanup(now)
-      await throttle(db, 'total:' + action, action === 'register' ? 25 : 120, 60)
       const id = username(data.username)
-      await throttle(db, action + ':' + id, action === 'login' ? 8 : 5)
+      const shouldCleanup = now - lastCleanup >= CLEANUP_INTERVAL_MS
+      if (shouldCleanup) lastCleanup = now
+      const tasks = [
+        throttle(db, 'total:' + action, action === 'register' ? 25 : 120, 60),
+        throttle(db, action + ':' + id, action === 'login' ? 8 : 5),
+      ]
+      if (action !== 'register') tasks.push(db.getUser(id))
+      if (shouldCleanup) tasks.push(db.cleanup(now))
+      const results = await Promise.all(tasks)
       if (action === 'register') {
         check(!('role' in data), 'Pendaftaran hanya untuk mahasiswa.', 403)
         return send({ code: await createAccount(db, data) }, 201)
       }
-      const u = await db.getUser(id)
+      const u = results[2]
       if (action === 'recover') {
         const code = await changeCredentials(
           db,
@@ -136,10 +151,13 @@ export async function handle(db, request, site = process.env.LABCARE_ORIGIN) {
     }
     const viewer = await session(db, token)
     check(viewer, 'Sesi berakhir. Silakan masuk lagi.', 401)
-    if (action !== 'poll') await db.touchSession(hash(token), now)
+    const tokenDigest = hash(token)
     if (action === 'password') {
-      await throttle(db, 'password:' + viewer.id, 6)
       check(typeof data.current === 'string' && data.current.length <= 128)
+      await Promise.all([
+        db.touchSession(tokenDigest, now),
+        throttle(db, 'password:' + viewer.id, 6),
+      ])
       const code = await changeCredentials(
         db,
         viewer,
@@ -151,20 +169,37 @@ export async function handle(db, request, site = process.env.LABCARE_ORIGIN) {
     }
     if (action === 'report') {
       check(viewer.role === 'mahasiswa', 'Hanya mahasiswa yang bisa melapor.', 403)
-      await throttle(db, 'report:' + viewer.id, 8, 60)
       const { pc, kind } = data
       check(units.includes(pc) && Number.isInteger(kind) && kinds[kind])
       const text = clean(data.description, 5, 600)
+      await Promise.all([
+        db.touchSession(tokenDigest, now),
+        throttle(db, 'report:' + viewer.id, 8, 60),
+      ])
       const saved = await db.report({ owner: viewer.id, pc, kind, description: text, now })
       check(saved, 'Laporan yang sama masih aktif. Cek Laporan saya.', 409)
-    } else if (action === 'service') {
+      return send(await dashboard(db, viewer))
+    }
+    if (action === 'service') {
       check(viewer.role === 'teknisi', 'Akses khusus teknisi.', 403)
       const { id, stage, version } = data
       check(Number.isSafeInteger(id) && Number.isSafeInteger(version) && [1, 2].includes(stage))
       const note = clean(data.note, stage === 2 ? 5 : 0, 900)
-      const done = await db.service({ id, version, stage, note, handler: viewer.id, now })
+      const [, done] = await Promise.all([
+        db.touchSession(tokenDigest, now),
+        db.service({ id, version, stage, note, handler: viewer.id, now }),
+      ])
       check(done, 'Tiket sudah berubah. Muat ulang antrean.', 409)
-    } else check(['poll', 'state'].includes(action), 'Tindakan tidak dikenal.', 400)
+      return send(await dashboard(db, viewer))
+    }
+    check(['poll', 'state'].includes(action), 'Tindakan tidak dikenal.', 400)
+    if (action === 'state') {
+      const [, view] = await Promise.all([
+        db.touchSession(tokenDigest, now),
+        dashboard(db, viewer),
+      ])
+      return send(view)
+    }
     return send(await dashboard(db, viewer))
   } catch (error) {
     if (error instanceof Problem) return send({ error: error.message }, error.status)

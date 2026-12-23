@@ -19,12 +19,16 @@ create table if not exists public.lc_sessions (
   expires bigint not null,
   seen bigint not null
 );
+create index if not exists lc_sessions_owner on public.lc_sessions(owner);
+create index if not exists lc_sessions_expires on public.lc_sessions(expires);
+create index if not exists lc_sessions_seen on public.lc_sessions(seen);
 
 create table if not exists public.lc_limits (
   bucket text primary key,
   hits integer not null,
   until bigint not null
 );
+create index if not exists lc_limits_until on public.lc_limits(until);
 
 create table if not exists public.lc_tickets (
   id bigint generated always as identity primary key,
@@ -39,7 +43,9 @@ create table if not exists public.lc_tickets (
   created bigint not null,
   updated bigint not null
 );
-create index if not exists lc_tickets_mine on public.lc_tickets(owner, created desc);
+create index if not exists lc_tickets_mine on public.lc_tickets(owner, created desc, id desc);
+create index if not exists lc_tickets_recent on public.lc_tickets(created desc, id desc);
+create index if not exists lc_tickets_active on public.lc_tickets(pc, kind, stage) where stage <> 2;
 
 create table if not exists public.lc_events (
   id bigint generated always as identity primary key,
@@ -61,7 +67,7 @@ alter table public.lc_events enable row level security;
 
 -- Batas percobaan atomik. Mengembalikan jumlah hits jendela berjalan.
 create or replace function public.lc_throttle(p_bucket text, p_seconds integer)
-returns integer language plpgsql as $$
+returns integer language plpgsql set search_path = public as $$
 declare
   v_now bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   v_hits integer;
@@ -78,7 +84,7 @@ end $$;
 -- Buat tiket + event awal; false bila laporan sama masih aktif.
 create or replace function public.lc_report(
   p_owner bigint, p_pc text, p_kind integer, p_description text, p_now bigint)
-returns boolean language plpgsql as $$
+returns boolean language plpgsql set search_path = public as $$
 declare v_id bigint;
 begin
   perform pg_advisory_xact_lock(hashtext(p_owner::text || ':' || p_pc || ':' || p_kind::text));
@@ -98,7 +104,7 @@ end $$;
 create or replace function public.lc_service(
   p_id bigint, p_version integer, p_stage integer, p_note text,
   p_handler bigint, p_now bigint)
-returns boolean language plpgsql as $$
+returns boolean language plpgsql set search_path = public as $$
 begin
   update public.lc_tickets
   set stage = p_stage, note = p_note, handler = p_handler,
@@ -114,7 +120,7 @@ end $$;
 create or replace function public.lc_change_credentials(
   p_id bigint, p_old_password text, p_old_recovery text,
   p_password text, p_recovery text)
-returns boolean language plpgsql as $$
+returns boolean language plpgsql set search_path = public as $$
 begin
   update public.lc_users set password = p_password, recovery = p_recovery
   where id = p_id and password = p_old_password and recovery = p_old_recovery;
@@ -127,7 +133,7 @@ end $$;
 create or replace function public.lc_login_session(
   p_user bigint, p_password text, p_digest text, p_expires bigint, p_now bigint,
   p_old_digest text, p_bucket text)
-returns boolean language plpgsql as $$
+returns boolean language plpgsql set search_path = public as $$
 begin
   if not exists (select 1 from public.lc_users where id = p_user and password = p_password) then
     return false;

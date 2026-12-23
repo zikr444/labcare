@@ -744,6 +744,8 @@ strong {
   gap: 18px;
   padding: 22px;
   border-top: 1px solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 104px;
 }
 .split .ticket {
   grid-template-columns: 70px 1fr 115px 93px;

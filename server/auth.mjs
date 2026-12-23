@@ -13,14 +13,25 @@ export function check(ok, message = 'Data belum lengkap atau tidak valid.', code
 export const random = () => randomBytes(32).toString('base64url')
 export const hash = (x) => createHash('sha256').update(x).digest('hex')
 const derive = promisify(scrypt)
-let pending = 0
-async function digest(password, salt) {
-  check(pending < 2, 'Server sedang sibuk. Coba lagi sebentar.', 429)
-  pending++
+const SCRYPT_V2 = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
+const SCRYPT_LEGACY = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
+const MAX_ACTIVE = 2
+const MAX_QUEUE = 16
+let active = 0
+const queue = []
+
+async function digest(password, salt, params = SCRYPT_V2) {
+  if (active >= MAX_ACTIVE) {
+    check(queue.length < MAX_QUEUE, 'Server sedang sibuk. Coba lagi sebentar.', 429)
+    await new Promise((resolve) => queue.push(resolve))
+  }
+  active++
   try {
-    return await derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+    return await derive(password, salt, 64, params)
   } finally {
-    pending--
+    active--
+    const next = queue.shift()
+    if (next) next()
   }
 }
 export async function credentials(password) {
@@ -29,14 +40,21 @@ export async function credentials(password) {
     'Gunakan 12–128 karakter untuk kata sandi.',
   )
   const salt = random()
-  const key = await digest(password, salt)
+  const key = await digest(password, salt, SCRYPT_V2)
   const code = randomBytes(20).toString('hex').match(/.{8}/g).join('-')
-  return { password: salt + ':' + key.toString('hex'), code, recovery: hash(code) }
+  return { password: 'v2:' + salt + ':' + key.toString('hex'), code, recovery: hash(code) }
 }
 export async function verify(user, password) {
-  const [salt, stored] = (user?.password || 'invalid:' + '00'.repeat(64)).split(':')
-  const candidate = await digest(password, salt)
-  return timingSafeEqual(candidate, Buffer.from(stored, 'hex')) && !!user
+  const parts = (user?.password || '').split(':')
+  const isV2 = parts.length === 3 && parts[0] === 'v2'
+  const isLegacy = parts.length === 2 && parts[0] && parts[1]
+  const salt = isV2 ? parts[1] : isLegacy ? parts[0] : 'invalid'
+  const storedHex = isV2 ? parts[2] : isLegacy ? parts[1] : '00'.repeat(64)
+  const params = isLegacy ? SCRYPT_LEGACY : SCRYPT_V2
+  const candidate = await digest(password, salt, params)
+  const stored = Buffer.from(storedHex, 'hex')
+  if (stored.length !== candidate.length) return false
+  return timingSafeEqual(candidate, stored) && !!user
 }
 export async function throttle(db, bucket, count, seconds = 900) {
   const hits = await db.throttle(hash(bucket), seconds)
